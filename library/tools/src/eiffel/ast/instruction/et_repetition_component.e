@@ -6,7 +6,7 @@
 	]"
 
 	library: "Gobo Eiffel Tools Library"
-	copyright: "Copyright (c) 2024, Eric Bezault and others"
+	copyright: "Copyright (c) 2024-2026, Eric Bezault and others"
 	license: "MIT License"
 
 deferred class ET_REPETITION_COMPONENT
@@ -16,6 +16,13 @@ inherit
 		ET_AST_NODE
 
 feature -- Status report
+
+	has_old_variant_syntax: BOOLEAN
+			-- Does the variant clause appears after the invariant clause
+			-- (instead of before the end keyword as specified in ECMA)?
+		do
+			-- Result := False
+		end
 
 	has_result: BOOLEAN
 			-- Does the entity 'Result' appear in current repetition component
@@ -68,6 +75,27 @@ feature -- Access
 	until_conditional: detachable ET_CONDITIONAL
 			-- Until conditional
 		deferred
+		end
+
+	loop_body: detachable ET_AST_NODE
+			-- Loop body
+		deferred
+		end
+
+	loop_marker: detachable ET_AST_LEAF
+			-- Actual beginning of `loop_body`
+		deferred
+		end
+		
+	end_keyword: detachable ET_KEYWORD
+			-- 'end' keyword
+		deferred
+		end
+
+	end_marker: detachable ET_AST_LEAF
+			-- End marker
+		do
+			Result := end_keyword
 		end
 
 end

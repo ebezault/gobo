@@ -5,7 +5,7 @@
 		"Eiffel across instructions"
 
 	library: "Gobo Eiffel Tools Library"
-	copyright: "Copyright (c) 2012-2024, Eric Bezault and others"
+	copyright: "Copyright (c) 2012-2026, Eric Bezault and others"
 	license: "MIT License"
 
 class ET_ACROSS_INSTRUCTION
@@ -15,6 +15,8 @@ inherit
 	ET_ITERATION_INSTRUCTION
 
 	ET_ACROSS_COMPONENT
+		rename
+			loop_body as loop_compound
 		undefine
 			has_result,
 			has_address_expression,

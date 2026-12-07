@@ -15,6 +15,7 @@ inherit
 	ET_REPETITION_INSTRUCTION
 		redefine
 			reset,
+			has_old_variant_syntax,
 			has_inline_separate_instruction,
 			has_retry_instruction,
 			nested_instruction_count

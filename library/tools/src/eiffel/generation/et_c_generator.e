@@ -225,6 +225,8 @@ feature {NONE} -- Initialization
 			create unused_actual_argument_lists.make (10)
 			create unused_result_expressions.make (10)
 			create unused_identifiers.make (10)
+			create unused_identifier_lists.make (10)
+			create unused_identifier_indexes.make (10)
 			create conforming_types.make_with_capacity (100)
 			create non_conforming_types.make_with_capacity (100)
 			create equality_type_set.make_empty (current_dynamic_system.unknown_type)
@@ -243,11 +245,12 @@ feature {NONE} -- Initialization
 			create current_object_tests.make (20)
 			create current_object_test_local_types.make (20)
 			create current_object_test_locals.make_map (20)
-			create object_test_local_name.make ("m1")
-			object_test_local_name.set_object_test_local (True)
-			object_test_local_name.set_seed (1)
+			create current_named_object_tests.make (20)
+			create current_object_test_scope.make
+			create object_test_scope_builder.make (a_system_processor)
 			create current_iteration_cursor_types.make (20)
 			create current_iteration_cursors.make_map (20)
+			create current_iteration_components.make (20)
 			create iteration_cursor_name.make ("u1")
 			iteration_cursor_name.set_iteration_item (True)
 			iteration_cursor_name.set_seed (1)
@@ -3000,6 +3003,21 @@ feature {NONE} -- Feature generation
 						current_file.put_character (',')
 						current_file.put_character ('0')
 						current_file.put_character (',')
+							-- Object-test local values for the debugger.
+						current_file.put_character ('0')
+						current_file.put_character (',')
+						current_file.put_character ('0')
+						current_file.put_character (',')
+							-- Iteration cursor values for the debugger.
+						current_file.put_character ('0')
+						current_file.put_character (',')
+						current_file.put_character ('0')
+						current_file.put_character (',')
+							-- Inline separate argument values for the debugger.
+						current_file.put_character ('0')
+						current_file.put_character (',')
+						current_file.put_character ('0')
+						current_file.put_character (',')
 					end
 					current_file.put_string (c_ac)
 					current_file.put_string (c_arrow)
@@ -3008,7 +3026,7 @@ feature {NONE} -- Feature generation
 					current_file.put_character (';')
 					current_file.put_new_line
 					if debug_mode then
-						set_last_non_empty_line (a_feature.implementation_feature.position.line)
+						reset_last_non_empty_line (a_feature.implementation_feature.position.line - 1)
 					end
 				end
 				print_supplier_preconditions_declaration
@@ -3059,6 +3077,8 @@ feature {NONE} -- Feature generation
 						current_file.put_character ('{')
 						print_escaped_string (tokens.current_keyword.text)
 						current_file.put_character (',')
+						current_file.put_character ('1')
+						current_file.put_character (',')
 						current_file.put_integer (current_type.id)
 						current_file.put_character (',')
 						current_file.put_string ("(void* volatile)")
@@ -3083,6 +3103,8 @@ feature {NONE} -- Feature generation
 							print_assign_to
 							current_file.put_character ('{')
 							print_escaped_string (l_name.lower_name)
+							current_file.put_character (',')
+							current_file.put_character ('1')
 							current_file.put_character (',')
 							current_file.put_integer (l_argument_type.id)
 							current_file.put_character (',')
@@ -3156,6 +3178,8 @@ feature {NONE} -- Feature generation
 						print_assign_to
 						current_file.put_character ('{')
 						print_escaped_string (tokens.result_keyword.text)
+						current_file.put_character (',')
+						current_file.put_character ('1')
 						current_file.put_character (',')
 						current_file.put_integer (l_result_type.id)
 						current_file.put_character (',')
@@ -7633,6 +7657,21 @@ error_handler.report_warning_message ("**** language not recognized: " + l_langu
 						current_file.put_character (',')
 						current_file.put_character ('0')
 						current_file.put_character (',')
+							-- Object-test local values for the debugger.
+						current_file.put_character ('0')
+						current_file.put_character (',')
+						current_file.put_character ('0')
+						current_file.put_character (',')
+							-- Iteration cursor values for the debugger.
+						current_file.put_character ('0')
+						current_file.put_character (',')
+						current_file.put_character ('0')
+						current_file.put_character (',')
+							-- Inline separate argument values for the debugger.
+						current_file.put_character ('0')
+						current_file.put_character (',')
+						current_file.put_character ('0')
+						current_file.put_character (',')
 					end
 					current_file.put_string (c_ac)
 					current_file.put_string (c_arrow)
@@ -7640,7 +7679,7 @@ error_handler.report_warning_message ("**** language not recognized: " + l_langu
 					current_file.put_character ('}')
 					print_semicolon_newline
 					if debug_mode then
-						set_last_non_empty_line (a_feature.implementation_feature.position.line)
+						reset_last_non_empty_line (a_feature.implementation_feature.position.line - 1)
 					end
 				end
 			end
@@ -7660,6 +7699,8 @@ error_handler.report_warning_message ("**** language not recognized: " + l_langu
 					print_assign_to
 					current_file.put_character ('{')
 					print_escaped_string (tokens.current_keyword.text)
+					current_file.put_character (',')
+					current_file.put_character ('1')
 					current_file.put_character (',')
 					current_file.put_integer (current_type.id)
 					current_file.put_character (',')
@@ -7685,6 +7726,8 @@ error_handler.report_warning_message ("**** language not recognized: " + l_langu
 						print_assign_to
 						current_file.put_character ('{')
 						print_escaped_string (l_name.lower_name)
+						current_file.put_character (',')
+						current_file.put_character ('1')
 						current_file.put_character (',')
 						current_file.put_integer (l_argument_type.id)
 						current_file.put_character (',')
@@ -7927,6 +7970,7 @@ error_handler.report_warning_message ("**** language not recognized: " + l_langu
 			l_position: ET_POSITION
 			l_has_check_assertions: BOOLEAN
 			l_has_loop_assertions: BOOLEAN
+			l_old_last_non_empty_line: INTEGER
 		do
 			old_file := current_file
 			current_file := current_function_header_buffer
@@ -8038,6 +8082,8 @@ error_handler.report_warning_message ("**** language not recognized: " + l_langu
 					current_file.put_character ('{')
 					print_escaped_string (tokens.result_keyword.text)
 					current_file.put_character (',')
+					current_file.put_character ('1')
+					current_file.put_character (',')
 					current_file.put_integer (a_result_type.id)
 					current_file.put_character (',')
 					current_file.put_string ("(void* volatile)")
@@ -8049,7 +8095,7 @@ error_handler.report_warning_message ("**** language not recognized: " + l_langu
 				end
 				if attached a_feature.locals as l_locals then
 					nb_locals := l_locals.count
-					create l_local_names.make (nb_locals)
+					l_local_names := new_identifier_list
 					from i := 1 until i > nb_locals loop
 						l_name := l_locals.local_variable (i).name
 						l_local_type_set := dynamic_type_set (l_name)
@@ -8063,6 +8109,8 @@ error_handler.report_warning_message ("**** language not recognized: " + l_langu
 						current_file.put_character ('{')
 						print_escaped_string (l_name.lower_name)
 						current_file.put_character (',')
+						current_file.put_character ('1')
+						current_file.put_character (',')
 						current_file.put_integer (l_local_type.id)
 						current_file.put_character (',')
 						current_file.put_string ("(void* volatile)")
@@ -8070,7 +8118,7 @@ error_handler.report_warning_message ("**** language not recognized: " + l_langu
 						print_local_name (l_name, current_file)
 						current_file.put_character ('}')
 						print_semicolon_newline
-						l_local_names.put_last (l_name)
+						l_local_names.force_last (l_name)
 						i := i + 1
 					end
 					nb_debug_local_variables := nb_debug_local_variables + nb_locals
@@ -8107,6 +8155,8 @@ error_handler.report_warning_message ("**** language not recognized: " + l_langu
 							print_local_name (l_local_names.item (i), current_file)
 							i := i + 1
 						end
+						l_local_names.wipe_out
+						free_identifier_list (l_local_names)
 					end
 					current_file.put_character ('}')
 					print_semicolon_newline
@@ -8262,6 +8312,10 @@ error_handler.report_warning_message ("**** language not recognized: " + l_langu
 				print_semicolon_newline
 				if l_rescue /= Void then
 					has_rescue := True
+					if debug_mode then
+						l_old_last_non_empty_line := last_non_empty_line
+						reset_last_non_empty_line (l_rescue.position.line)
+					end
 					print_compound (l_rescue)
 				end
 				if l_is_once then
@@ -8288,13 +8342,10 @@ error_handler.report_warning_message ("**** language not recognized: " + l_langu
 				print_semicolon_newline
 				if l_rescue /= Void then
 					if debug_mode then
-						if attached a_feature.postconditions as l_postconditions then
-							l_position := l_postconditions.ensure_keyword.position
-						else
-							l_position := a_feature.end_keyword.position
-						end
+						l_position := a_feature.end_keyword.position
 						print_position_reached (l_position)
 						print_set_exception_trace_position (l_position)
+						reset_last_non_empty_line (l_old_last_non_empty_line)
 					end
 					print_indentation
 					current_file.put_string (c_ge_raise)
@@ -8331,6 +8382,17 @@ error_handler.report_warning_message ("**** language not recognized: " + l_langu
 				print_local_variables_initialization (a_feature)
 				print_compound (l_compound)
 			end
+			if debug_mode then
+				if attached a_feature.postconditions as l_postconditions then		
+					l_position := l_postconditions.position
+				elseif l_rescue /= Void then
+					l_position := l_rescue.position
+				else
+					l_position := a_feature.end_keyword.position
+				end
+				print_position_reached (l_position)
+				print_set_exception_trace_position (l_position)
+			end
 			if
 				not current_closure.is_static and then
 				current_class.invariants_enabled and then
@@ -8338,15 +8400,6 @@ error_handler.report_warning_message ("**** language not recognized: " + l_langu
 				attached l_invariants.invariants as l_all_invariants and then
 				not l_all_invariants.is_empty
 			then
-				if debug_mode then
-					if attached a_feature.postconditions as l_postconditions then		
-						print_set_exception_trace_position (l_postconditions.position)
-					elseif attached a_feature.rescue_clause as l_rescue_clause then
-						print_set_exception_trace_position (l_rescue_clause.position)
-					else
-						print_set_exception_trace_position (a_feature.end_keyword.position)
-					end
-				end
 				print_all_invariants (False)
 				l_print_footer := True
 			end
@@ -9052,6 +9105,8 @@ error_handler.report_warning_message ("**** language not recognized: " + l_langu
 					current_file.put_character ('{')
 					print_escaped_string (tokens.current_keyword.text)
 					current_file.put_character (',')
+					current_file.put_character ('1')
+					current_file.put_character (',')
 					current_file.put_integer (current_type.id)
 					current_file.put_character (',')
 					current_file.put_string ("(void* volatile)")
@@ -9129,6 +9184,21 @@ error_handler.report_warning_message ("**** language not recognized: " + l_langu
 						current_file.put_character (',')
 						current_file.put_character ('0')
 						current_file.put_character (',')
+							-- Object-test local values for the debugger.
+						current_file.put_character ('0')
+						current_file.put_character (',')
+						current_file.put_character ('0')
+						current_file.put_character (',')
+							-- Iteration cursor values for the debugger.
+						current_file.put_character ('0')
+						current_file.put_character (',')
+						current_file.put_character ('0')
+						current_file.put_character (',')
+							-- Inline separate argument values for the debugger.
+						current_file.put_character ('0')
+						current_file.put_character (',')
+						current_file.put_character ('0')
+						current_file.put_character (',')
 					end
 					current_file.put_string (c_ac)
 					current_file.put_string (c_arrow)
@@ -9169,6 +9239,8 @@ error_handler.report_warning_message ("**** language not recognized: " + l_langu
 						print_assign_to
 						current_file.put_character ('{')
 						print_escaped_string (tokens.result_keyword.text)
+						current_file.put_character (',')
+						current_file.put_character ('1')
 						current_file.put_character (',')
 						current_file.put_integer (l_result_type.id)
 						current_file.put_character (',')
@@ -9348,6 +9420,7 @@ error_handler.report_warning_message ("**** language not recognized: " + l_langu
 			l_position: ET_POSITION
 			l_class_name: STRING
 			l_current_class: ET_CLASS
+			l_old_object_test_scope: INTEGER
 		do
 			old_file := current_file
 			current_file := current_function_header_buffer
@@ -9416,6 +9489,8 @@ error_handler.report_warning_message ("**** language not recognized: " + l_langu
 				current_file.put_character ('{')
 				print_escaped_string (tokens.current_keyword.text)
 				current_file.put_character (',')
+				current_file.put_character ('1')
+				current_file.put_character (',')
 				current_file.put_integer (current_type.id)
 				current_file.put_character (',')
 				current_file.put_string ("(void* volatile)")
@@ -9481,6 +9556,21 @@ error_handler.report_warning_message ("**** language not recognized: " + l_langu
 					current_file.put_character (',')
 					current_file.put_character ('0')
 					current_file.put_character (',')
+						-- Object-test local values for the debugger.
+					current_file.put_character ('0')
+					current_file.put_character (',')
+					current_file.put_character ('0')
+					current_file.put_character (',')
+						-- Iteration cursor values for the debugger.
+					current_file.put_character ('0')
+					current_file.put_character (',')
+					current_file.put_character ('0')
+					current_file.put_character (',')
+						-- Inline separate argument values for the debugger.
+					current_file.put_character ('0')
+					current_file.put_character (',')
+					current_file.put_character ('0')
+					current_file.put_character (',')
 				end
 				current_file.put_string (c_ac)
 				current_file.put_string (c_arrow)
@@ -9504,6 +9594,9 @@ error_handler.report_warning_message ("**** language not recognized: " + l_langu
 			if attached current_feature.invariants as l_all_invariants then
 				nb := l_all_invariants.count
 				if nb > 0 then
+					if debug_mode then
+						l_old_object_test_scope := current_object_test_scope.count
+					end
 					print_before_assertions (False)
 					from i := 1 until i > nb loop
 						index_offset := l_all_invariants.item_2 (i)
@@ -9513,12 +9606,14 @@ error_handler.report_warning_message ("**** language not recognized: " + l_langu
 						if debug_mode then
 							print_set_exception_trace_location
 							l_position := l_invariants.implementation_feature.position
-							set_last_non_empty_line (l_position.line - 1)
+							reset_last_non_empty_line (l_position.line - 1)
 							print_position_reached (l_position)
 						end
 						print_assertions (l_invariants, c_ge_ex_cinv)
 						if debug_mode then
 							print_position_reached (l_invariants.implementation_class.end_keyword.position)
+							print_unset_object_test_locals_in_scope (l_old_object_test_scope)
+							current_object_test_scope.keep_object_tests (l_old_object_test_scope)
 						end
 						current_invariants := l_old_invariants
 						i := i + 1
@@ -9564,11 +9659,18 @@ error_handler.report_warning_message ("**** language not recognized: " + l_langu
 		local
 			i, nb: INTEGER
 			l_type: ET_DYNAMIC_PRIMARY_TYPE
+			l_names: DS_ARRAYED_LIST [ET_IDENTIFIER]
+			l_name_indexes: DS_HASH_TABLE [INTEGER, ET_IDENTIFIER]
+			l_name: ET_IDENTIFIER
 		do
 			indent
 			nb := current_object_test_local_types.count
+			if debug_mode then
+				l_names := new_identifier_list
+			end
 			from i := 1 until i > nb loop
 				l_type := current_object_test_local_types.item (i)
+				l_name := current_named_object_tests.item (i).name
 				print_indentation
 				print_type_declaration (l_type, current_file)
 				if
@@ -9586,16 +9688,93 @@ error_handler.report_warning_message ("**** language not recognized: " + l_langu
 					current_file.put_string (c_volatile)
 				end
 				current_file.put_character (' ')
-				current_object_test_locals.force_last (i, object_test_local_name.seed)
-				print_object_test_local_name (object_test_local_name, current_file)
+				current_object_test_locals.force_last (i, l_name.seed)
+				print_object_test_local_name (l_name, current_file)
 				print_assign_to
 				print_default_entity_value (l_type, current_file)
 				print_semicolon_newline
+				if debug_mode and l_names /= Void then
+					print_indentation
+					current_file.put_string (c_ge_debug_variable)
+					current_file.put_character (' ')
+					current_file.put_character ('d')
+					print_object_test_local_name (l_name, current_file)
+					print_assign_to
+					current_file.put_character ('{')
+					print_escaped_string (l_name.lower_name)
+					current_file.put_character (',')
+					current_file.put_character ('0')
+					current_file.put_character (',')
+					current_file.put_integer (l_type.id)
+					current_file.put_character (',')
+					current_file.put_string ("(void* volatile)")
+					current_file.put_character ('&')
+					print_object_test_local_name (l_name, current_file)
+					current_file.put_character ('}')
+					print_semicolon_newline
+					l_names.force_last (l_name)
+				end
 				i := i + 1
+			end
+			if debug_mode and l_names /= Void and nb > 0 then
+				nb := l_names.count
+				l_name_indexes := new_identifier_indexes
+				from i := 1 until i > nb loop
+					l_name_indexes.force (i, l_names.item (i))
+					i := i + 1
+				end
+				l_names.sort (identifier_sorter)
+				print_indentation
+				current_file.put_string (c_ge_debug_variable)
+				current_file.put_character ('*')
+				current_file.put_character (' ')
+				current_file.put_character ('d')
+				current_file.put_character ('v')
+				current_file.put_character ('m')
+				current_file.put_character ('[')
+				current_file.put_integer (nb)
+				current_file.put_character (']')
+				print_assign_to
+				current_file.put_character ('{')
+				from i := 1 until i > nb loop
+					l_name := l_names.item (i)
+					if i /= 1 then
+						current_file.put_character (',')
+					end
+					current_file.put_character ('&')
+					current_file.put_character ('d')
+					current_object_test_locals.force_last (l_name_indexes.item (l_name), l_name.seed)
+					print_object_test_local_name (l_name, current_file)
+					i := i + 1
+				end
+				l_names.wipe_out
+				free_identifier_list (l_names)
+				l_name_indexes.wipe_out
+				free_identifier_indexes (l_name_indexes)
+				current_file.put_character ('}')
+				print_semicolon_newline
+				print_indentation
+				current_file.put_string (c_tc)
+				current_file.put_character ('.')
+				current_file.put_string (c_object_test_local_count)
+				print_assign_to
+				current_file.put_integer (nb)
+				print_semicolon_newline
+				print_indentation
+				current_file.put_string (c_tc)
+				current_file.put_character ('.')
+				current_file.put_string (c_object_test_locals)
+				print_assign_to
+				current_file.put_character ('d')
+				current_file.put_character ('v')
+				current_file.put_character ('m')
+				print_semicolon_newline
 			end
 			dedent
 			current_object_test_locals.wipe_out
+			current_named_object_tests.wipe_out
 			current_object_test_local_types.wipe_out
+			current_object_test_scope.wipe_out
 		end
 
 	print_iteration_cursor_declarations
@@ -9604,11 +9783,18 @@ error_handler.report_warning_message ("**** language not recognized: " + l_langu
 		local
 			i, nb: INTEGER
 			l_type: ET_DYNAMIC_PRIMARY_TYPE
+			l_names: DS_ARRAYED_LIST [ET_IDENTIFIER]
+			l_name_indexes: DS_HASH_TABLE [INTEGER, ET_IDENTIFIER]
+			l_name: ET_IDENTIFIER
 		do
 			indent
 			nb := current_iteration_cursor_types.count
+			if debug_mode then
+				l_names := new_identifier_list
+			end
 			from i := 1 until i > nb loop
 				l_type := current_iteration_cursor_types.item (i)
+				l_name := current_iteration_components.item (i).unfolded_cursor_name
 				print_indentation
 				print_type_declaration (l_type, current_file)
 				if
@@ -9626,13 +9812,89 @@ error_handler.report_warning_message ("**** language not recognized: " + l_langu
 					current_file.put_string (c_volatile)
 				end
 				current_file.put_character (' ')
-				current_iteration_cursors.force_last (i, iteration_cursor_name.seed)
-				print_iteration_cursor_name (iteration_cursor_name, current_file)
+				current_iteration_cursors.force_last (i, l_name.seed)
+				print_iteration_cursor_name (l_name, current_file)
 				print_semicolon_newline
+				if debug_mode and l_names /= Void then
+					print_indentation
+					current_file.put_string (c_ge_debug_variable)
+					current_file.put_character (' ')
+					current_file.put_character ('d')
+					print_iteration_cursor_name (l_name, current_file)
+					print_assign_to
+					current_file.put_character ('{')
+					print_escaped_string (l_name.lower_name)
+					current_file.put_character (',')
+					current_file.put_character ('0')
+					current_file.put_character (',')
+					current_file.put_integer (l_type.id)
+					current_file.put_character (',')
+					current_file.put_string ("(void* volatile)")
+					current_file.put_character ('&')
+					print_iteration_cursor_name (l_name, current_file)
+					current_file.put_character ('}')
+					print_semicolon_newline
+					l_names.force_last (l_name)
+				end
 				i := i + 1
+			end
+			if debug_mode and l_names /= Void and nb > 0 then
+				nb := l_names.count
+				l_name_indexes := new_identifier_indexes
+				from i := 1 until i > nb loop
+					l_name_indexes.force (i, l_names.item (i))
+					i := i + 1
+				end
+				l_names.sort (identifier_sorter)
+				print_indentation
+				current_file.put_string (c_ge_debug_variable)
+				current_file.put_character ('*')
+				current_file.put_character (' ')
+				current_file.put_character ('d')
+				current_file.put_character ('v')
+				current_file.put_character ('u')
+				current_file.put_character ('[')
+				current_file.put_integer (nb)
+				current_file.put_character (']')
+				print_assign_to
+				current_file.put_character ('{')
+				from i := 1 until i > nb loop
+					l_name := l_names.item (i)
+					if i /= 1 then
+						current_file.put_character (',')
+					end
+					current_file.put_character ('&')
+					current_file.put_character ('d')
+					current_iteration_cursors.force_last (l_name_indexes.item (l_name), l_name.seed)
+					print_iteration_cursor_name (l_name, current_file)
+					i := i + 1
+				end
+				l_names.wipe_out
+				free_identifier_list (l_names)
+				l_name_indexes.wipe_out
+				free_identifier_indexes (l_name_indexes)
+				current_file.put_character ('}')
+				print_semicolon_newline
+				print_indentation
+				current_file.put_string (c_tc)
+				current_file.put_character ('.')
+				current_file.put_string (c_iteration_cursor_count)
+				print_assign_to
+				current_file.put_integer (nb)
+				print_semicolon_newline
+				print_indentation
+				current_file.put_string (c_tc)
+				current_file.put_character ('.')
+				current_file.put_string (c_iteration_cursors)
+				print_assign_to
+				current_file.put_character ('d')
+				current_file.put_character ('v')
+				current_file.put_character ('u')
+				print_semicolon_newline
 			end
 			dedent
 			current_iteration_cursors.wipe_out
+			current_iteration_components.wipe_out
 			current_iteration_cursor_types.wipe_out
 		end
 
@@ -9644,35 +9906,106 @@ error_handler.report_warning_message ("**** language not recognized: " + l_langu
 		local
 			i, nb: INTEGER
 			l_type: ET_DYNAMIC_PRIMARY_TYPE
+			l_names: DS_ARRAYED_LIST [ET_IDENTIFIER]
+			l_name: ET_IDENTIFIER
 		do
 			if attached a_feature.inline_separate_arguments as l_inline_separate_arguments then
 				nb := l_inline_separate_arguments.count
+				if debug_mode then
+					l_names := new_identifier_list
+				end
 				from i := 1 until i > nb loop
-					if attached l_inline_separate_arguments.argument (i).name as l_name then
-						if current_inline_separate_arguments.has (l_name.seed) then
-							l_type := dynamic_type_set (l_name).static_type.primary_type
-							print_indentation
-							print_type_declaration (l_type, current_file)
-							if
-								(not l_type.is_expanded or else l_type.is_basic) and
-								volatile_inline_separate_arguments.has (l_name.seed)
-							then
-									-- If the address of the inline separate argument is used, we have
-									-- to make sure that the C optimizer will not implement it
-									-- with 'register'.
-									--
-									-- https://barrgroup.com/embedded-systems/how-to/c-volatile-keyword
-									--
-									-- Note that non-basic expanded types are already declared as volatile.
-								current_file.put_character (' ')
-								current_file.put_string (c_volatile)
-							end
+					l_name := l_inline_separate_arguments.argument (i).name
+					if current_inline_separate_arguments.has (l_name.seed) then
+						l_type := dynamic_type_set (l_name).static_type.primary_type
+						print_indentation
+						print_type_declaration (l_type, current_file)
+						if
+							(not l_type.is_expanded or else l_type.is_basic) and
+							volatile_inline_separate_arguments.has (l_name.seed)
+						then
+								-- If the address of the inline separate argument is used, we have
+								-- to make sure that the C optimizer will not implement it
+								-- with 'register'.
+								--
+								-- https://barrgroup.com/embedded-systems/how-to/c-volatile-keyword
+								--
+								-- Note that non-basic expanded types are already declared as volatile.
 							current_file.put_character (' ')
+							current_file.put_string (c_volatile)
+						end
+						current_file.put_character (' ')
+						print_inline_separate_argument_name (l_name, current_file)
+						print_semicolon_newline
+						if debug_mode and l_names /= Void then
+							print_indentation
+							current_file.put_string (c_ge_debug_variable)
+							current_file.put_character (' ')
+							current_file.put_character ('d')
 							print_inline_separate_argument_name (l_name, current_file)
+							print_assign_to
+							current_file.put_character ('{')
+							print_escaped_string (l_name.lower_name)
+							current_file.put_character (',')
+							current_file.put_character ('0')
+							current_file.put_character (',')
+							current_file.put_integer (l_type.id)
+							current_file.put_character (',')
+							current_file.put_string ("(void* volatile)")
+							current_file.put_character ('&')
+							print_inline_separate_argument_name (l_name, current_file)
+							current_file.put_character ('}')
 							print_semicolon_newline
+							l_names.force_last (l_name)
 						end
 					end
 					i := i + 1
+				end
+				if debug_mode and l_names /= Void and then not l_names.is_empty then
+					nb := l_names.count
+					l_names.sort (identifier_sorter)
+					print_indentation
+					current_file.put_string (c_ge_debug_variable)
+					current_file.put_character ('*')
+					current_file.put_character (' ')
+					current_file.put_character ('d')
+					current_file.put_character ('v')
+					current_file.put_character ('s')
+					current_file.put_character ('[')
+					current_file.put_integer (nb)
+					current_file.put_character (']')
+					print_assign_to
+					current_file.put_character ('{')
+					from i := 1 until i > nb loop
+						l_name := l_names.item (i)
+						if i /= 1 then
+							current_file.put_character (',')
+						end
+						current_file.put_character ('&')
+						current_file.put_character ('d')
+						print_inline_separate_argument_name (l_name, current_file)
+						i := i + 1
+					end
+					l_names.wipe_out
+					free_identifier_list (l_names)
+					current_file.put_character ('}')
+					print_semicolon_newline
+					print_indentation
+					current_file.put_string (c_tc)
+					current_file.put_character ('.')
+					current_file.put_string (c_inline_separate_argument_count)
+					print_assign_to
+					current_file.put_integer (nb)
+					print_semicolon_newline
+					print_indentation
+					current_file.put_string (c_tc)
+					current_file.put_character ('.')
+					current_file.put_string (c_inline_separate_arguments)
+					print_assign_to
+					current_file.put_character ('d')
+					current_file.put_character ('v')
+					current_file.put_character ('s')
+					print_semicolon_newline
 				end
 			end
 			current_inline_separate_arguments.wipe_out
@@ -10147,6 +10480,7 @@ feature {NONE} -- Instruction generation
 		local
 			l_check_enabled: BOOLEAN
 			l_then_compound: detachable ET_COMPOUND
+			l_old_object_test_scope: INTEGER
 		do
 			l_then_compound := an_instruction.then_compound
 			if l_then_compound /= Void or (current_class.check_assertions_enabled and then not an_instruction.are_all_true) then
@@ -10155,21 +10489,29 @@ feature {NONE} -- Instruction generation
 				end
 				if debug_mode then
 					print_position_reached (an_instruction.position)
+					l_old_object_test_scope := current_object_test_scope.count
 				end
 				l_check_enabled := True
 			end
 			if l_then_compound /= Void then
 				print_assertions (an_instruction, c_ge_ex_check)
 				print_compound (l_then_compound)
+				if debug_mode then
+					print_position_reached (an_instruction.end_keyword.position)
+					print_unset_object_test_locals_in_scope (l_old_object_test_scope)
+					current_object_test_scope.keep_object_tests (l_old_object_test_scope)
+				end
 			elseif l_check_enabled then
 				print_before_assertions (False)
 				print_assertions (an_instruction, c_ge_ex_check)
+				if debug_mode then
+					print_position_reached (an_instruction.end_keyword.position)
+					print_unset_object_test_locals_in_scope (l_old_object_test_scope)
+					current_object_test_scope.keep_object_tests (l_old_object_test_scope)
+				end
 				print_after_assertions
 			else
 				-- Do not check assertions at run-time, or nothing to check.
-			end
-			if l_check_enabled and debug_mode then
-				print_position_reached (an_instruction.end_keyword.position)
 			end
 		end
 
@@ -10177,17 +10519,11 @@ feature {NONE} -- Instruction generation
 			-- Print `a_compound'.
 		require
 			a_compound_not_void: a_compound /= Void
-		local
-			i, nb: INTEGER
 		do
 			if debug_mode then
 				print_position_reached (a_compound.keyword.position)
 			end
-			nb := a_compound.count
-			from i := 1 until i > nb loop
-				print_instruction (a_compound.item (i))
-				i := i + 1
-			end
+			print_instructions (a_compound)
 		end
 
 	print_create_instruction (an_instruction: ET_CREATE_INSTRUCTION)
@@ -10328,6 +10664,8 @@ feature {NONE} -- Instruction generation
 		local
 			l_elseif: ET_ELSEIF_PART
 			i, nb: INTEGER
+			l_old_object_test_scope: INTEGER
+			l_old_elseif_object_test_scope: INTEGER
 		do
 			if line_generation_mode then
 				print_position (an_instruction.position, current_feature.static_feature.implementation_class)
@@ -10347,29 +10685,46 @@ feature {NONE} -- Instruction generation
 			current_file.put_character (' ')
 			current_file.put_character ('{')
 			current_file.put_new_line
-			if attached an_instruction.then_compound as l_then_compound then
-				indent
-				print_compound (l_then_compound)
-				dedent
+			indent
+			if debug_mode then
+				l_old_object_test_scope := current_object_test_scope.count
+				l_old_elseif_object_test_scope := l_old_object_test_scope
+				object_test_scope_builder.build_scope (an_instruction.expression, current_object_test_scope, current_class_impl)
+				print_set_object_test_locals_in_scope (l_old_object_test_scope)
 			end
-			print_indentation
-			current_file.put_character ('}')
+			if attached an_instruction.then_compound as l_then_compound then
+				print_compound (l_then_compound)
+			end
 			if attached an_instruction.elseif_parts as l_elseif_parts then
 				nb := l_elseif_parts.count
 				from i := 1 until i > nb loop
 					l_elseif := l_elseif_parts.item (i)
-					current_file.put_character (' ')
-					current_file.put_string (c_else)
-					current_file.put_character (' ')
-					current_file.put_character ('{')
-					current_file.put_new_line
 					if line_generation_mode then
 						print_position (l_elseif.position, current_feature.static_feature.implementation_class)
 					end
 					if debug_mode then
 						print_position_reached (l_elseif.position)
+						print_unset_object_test_locals_in_scope (l_old_elseif_object_test_scope)
+						current_object_test_scope.keep_object_tests (l_old_object_test_scope)
 					end
+					dedent
+					print_indentation
+					current_file.put_character ('}')
+					current_file.put_character (' ')
+					current_file.put_string (c_else)
+					current_file.put_character (' ')
+					current_file.put_character ('{')
+					current_file.put_new_line
 					indent
+					if debug_mode then
+						if i = 1 then
+							object_test_scope_builder.build_negated_scope (an_instruction.expression, current_object_test_scope, current_class_impl)
+						else
+							object_test_scope_builder.build_negated_scope (l_elseif_parts.item (i - 1).expression, current_object_test_scope, current_class_impl)
+						end
+						print_set_object_test_locals_in_scope (l_old_elseif_object_test_scope)
+						l_old_elseif_object_test_scope := current_object_test_scope.count
+					end
 					print_operand (l_elseif.expression)
 					fill_call_operands (1)
 					print_indentation
@@ -10382,39 +10737,71 @@ feature {NONE} -- Instruction generation
 					current_file.put_character (' ')
 					current_file.put_character ('{')
 					current_file.put_new_line
-					if attached l_elseif.then_compound as l_then_compound then
-						indent
-						print_compound (l_then_compound)
-						dedent
+					indent 
+					if debug_mode then
+						object_test_scope_builder.build_scope (l_elseif.expression, current_object_test_scope, current_class_impl)
+						print_set_object_test_locals_in_scope (l_old_elseif_object_test_scope)
 					end
-					print_indentation
-					current_file.put_character ('}')
+					if attached l_elseif.then_compound as l_then_compound then
+						print_compound (l_then_compound)
+					end
 					i := i + 1
 				end
 			end
 			if attached an_instruction.else_compound as l_else_compound then
+				if debug_mode then
+					print_position_reached (l_else_compound.keyword.position)
+					print_unset_object_test_locals_in_scope (l_old_elseif_object_test_scope)
+					current_object_test_scope.keep_object_tests (l_old_object_test_scope)
+				end
+				dedent
+				print_indentation
+				current_file.put_character ('}')
 				current_file.put_character (' ')
 				current_file.put_string (c_else)
 				current_file.put_character (' ')
 				current_file.put_character ('{')
 				current_file.put_new_line
 				indent
-				print_compound (l_else_compound)
-				dedent
-				print_indentation
-				current_file.put_character ('}')
+				if debug_mode then
+					if attached an_instruction.elseif_parts as l_elseif_parts and then not l_elseif_parts.is_empty then
+						object_test_scope_builder.build_negated_scope (l_elseif_parts.last.expression, current_object_test_scope, current_class_impl)
+					else
+						object_test_scope_builder.build_negated_scope (an_instruction.expression, current_object_test_scope, current_class_impl)
+					end
+					print_set_object_test_locals_in_scope (l_old_elseif_object_test_scope)
+					l_old_elseif_object_test_scope := current_object_test_scope.count
+				end
+				print_instructions (l_else_compound)
 			end
-			from i := 1 until i > nb loop
-				current_file.put_new_line
-				dedent
-				print_indentation
-				current_file.put_character ('}')
-				i := i + 1
-			end
-			current_file.put_new_line
 			if debug_mode then
 				print_position_reached (an_instruction.end_keyword.position)
+				print_unset_object_test_locals_in_scope (l_old_elseif_object_test_scope)
+				current_object_test_scope.keep_object_tests (l_old_object_test_scope)
 			end
+			if attached an_instruction.elseif_parts as l_elseif_parts then
+				from i := nb until i < 1 loop
+					if debug_mode then
+						object_test_scope_builder.build_negated_scope (l_elseif_parts.item (i).expression, current_object_test_scope, current_class_impl)
+						print_unset_object_test_locals_in_scope (l_old_object_test_scope)
+						current_object_test_scope.keep_object_tests (l_old_object_test_scope)
+					end
+					dedent
+					print_indentation
+					current_file.put_character ('}')
+					current_file.put_new_line
+					i := i - 1
+				end
+			end
+			if debug_mode then
+				object_test_scope_builder.build_negated_scope (an_instruction.expression, current_object_test_scope, current_class_impl)
+				print_unset_object_test_locals_in_scope (l_old_object_test_scope)
+				current_object_test_scope.keep_object_tests (l_old_object_test_scope)
+			end
+			dedent
+			print_indentation
+			current_file.put_character ('}')
+			current_file.put_new_line
 		end
 
 	print_inline_separate_instruction (a_instruction: ET_INLINE_SEPARATE_INSTRUCTION)
@@ -10454,6 +10841,16 @@ feature {NONE} -- Instruction generation
 					print_semicolon_newline
 				end
 				call_operands.wipe_out
+				if debug_mode then
+					print_indentation
+					current_file.put_character ('d')
+					print_inline_separate_argument_name (l_name, current_file)
+					current_file.put_character ('.')
+					current_file.put_string (c_in_scope)
+					print_assign_to
+					current_file.put_character ('1')
+					print_semicolon_newline
+				end
 				i := i + 1
 			end
 			if attached a_instruction.compound as l_compound then
@@ -10467,6 +10864,19 @@ feature {NONE} -- Instruction generation
 				end
 			end
 			if debug_mode then
+				from i := 1 until i > nb loop
+					l_argument := l_arguments.argument (i)
+					l_name := l_argument.name
+					print_indentation
+					current_file.put_character ('d')
+					print_inline_separate_argument_name (l_name, current_file)
+					current_file.put_character ('.')
+					current_file.put_string (c_in_scope)
+					print_assign_to
+					current_file.put_character ('0')
+					print_semicolon_newline
+					i := i + 1
+				end
 				print_position_reached (a_instruction.end_keyword.position)
 			end
 		end
@@ -11707,6 +12117,21 @@ feature {NONE} -- Instruction generation
 			an_instruction.process (Current)
 		end
 
+	print_instructions (a_instructions: ET_COMPOUND)
+			-- Print `a_instructions'.
+			-- Do not take the preceding keyword into account.
+		require
+			a_instructions_not_void: a_instructions /= Void
+		local
+			i, nb: INTEGER
+		do
+			nb := a_instructions.count
+			from i := 1 until i > nb loop
+				print_instruction (a_instructions.item (i))
+				i := i + 1
+			end
+		end
+
 	print_iteration_instruction (an_instruction: ET_ITERATION_INSTRUCTION)
 			-- Print `an_instruction'.
 		require
@@ -11719,6 +12144,7 @@ feature {NONE} -- Instruction generation
 			l_temp_var: detachable ET_IDENTIFIER
 			l_temp_old_var: detachable ET_IDENTIFIER
 			l_var_type: ET_DYNAMIC_PRIMARY_TYPE
+			l_old_object_test_scope: INTEGER
 		do
 			if line_generation_mode then
 				print_position (an_instruction.position, current_feature.static_feature.implementation_class)
@@ -11730,6 +12156,7 @@ feature {NONE} -- Instruction generation
 			l_cursor_type_set := dynamic_type_set (l_cursor_name)
 			l_cursor_type := l_cursor_type_set.static_type
 			current_iteration_cursor_types.force_last (l_cursor_type.primary_type)
+			current_iteration_components.force_last (an_instruction)
 			current_iteration_cursors.force_last (current_iteration_cursor_types.count, l_cursor_name.seed)
 				-- Call to `new_cursor'.
 			print_assignment_operand (an_instruction.new_cursor_expression, l_cursor_type_set, l_cursor_name, l_cursor_type)
@@ -11737,16 +12164,34 @@ feature {NONE} -- Instruction generation
 			if call_operands.first /= l_cursor_name then
 				print_indentation
 				print_iteration_cursor_name (l_cursor_name, current_file)
-				current_file.put_character (' ')
-				current_file.put_character ('=')
-				current_file.put_character (' ')
+				print_assign_to
 				print_attachment_expression (call_operands.first, l_cursor_type_set, l_cursor_type)
-				current_file.put_character (';')
-				current_file.put_new_line
+				print_semicolon_newline
 			end
 			call_operands.wipe_out
+			if debug_mode then
+				print_indentation
+				current_file.put_character ('d')
+				print_iteration_cursor_name (l_cursor_name, current_file)
+				current_file.put_character ('.')
+				current_file.put_string (c_in_scope)
+				print_assign_to
+				current_file.put_character ('1')
+				print_semicolon_newline
+			end
 			if attached an_instruction.from_compound as l_from_compound then
 				print_compound (l_from_compound)
+			end
+			if debug_mode then
+				if attached an_instruction.invariant_part as l_invariant_part then
+					print_position_reached (l_invariant_part.position)
+				elseif an_instruction.has_old_variant_syntax and then attached an_instruction.variant_part as l_variant_part then
+					print_position_reached (l_variant_part.position)
+				elseif attached an_instruction.until_conditional as l_until_conditional then
+					print_position_reached (l_until_conditional.position)
+				elseif attached an_instruction.loop_marker as l_loop_marker then
+					print_position_reached (l_loop_marker.position)
+				end
 			end
 			if current_class.loop_assertions_enabled and attached an_instruction.variant_part as l_variant_part then
 				l_var_type := dynamic_type_set (l_variant_part.expression).static_type.primary_type
@@ -11769,13 +12214,23 @@ feature {NONE} -- Instruction generation
 			current_file.put_new_line
 			indent
 			if current_class.loop_assertions_enabled then
-				print_loop_assertions_and_while_header (an_instruction, l_temp_var, l_temp_old_var)
+				print_loop_assertions (an_instruction, l_temp_var, l_temp_old_var)
+			end
+			if debug_mode then
+				l_old_object_test_scope := current_object_test_scope.count
 			end
 			print_operand (an_instruction.cursor_after_expression)
 			if attached an_instruction.until_conditional as l_until_conditional then
 				l_expression := l_until_conditional.expression
 				print_operand (l_expression)
 				fill_call_operands (2)
+				if debug_mode then
+					object_test_scope_builder.build_negated_scope (l_expression, current_object_test_scope, current_class_impl)
+					print_set_object_test_locals_in_scope (l_old_object_test_scope)
+					if attached an_instruction.loop_marker as l_loop_marker then
+						print_position_reached (l_loop_marker.position)
+					end
+				end
 			else
 				fill_call_operands (1)
 			end
@@ -11798,30 +12253,53 @@ feature {NONE} -- Instruction generation
 			current_file.put_character ('{')
 			current_file.put_new_line
 			indent
+			if debug_mode then
+				print_unset_object_test_locals_in_scope (l_old_object_test_scope)
+			end
 			print_indentation
 			current_file.put_string (c_break)
-			current_file.put_character (';')
-			current_file.put_new_line
+			print_semicolon_newline
 			dedent
 			print_indentation
 			current_file.put_character ('}')
 			current_file.put_new_line
+			if debug_mode then
+				if attached an_instruction.loop_marker as l_loop_marker then
+					print_position_reached (l_loop_marker.position)
+				end
+			end
 			if attached an_instruction.loop_compound as l_loop_compound then
-				print_compound (l_loop_compound)
+				print_instructions (l_loop_compound)
+			end
+			if debug_mode then
+				if not an_instruction.has_old_variant_syntax and then attached an_instruction.variant_part as l_variant_part then
+					print_position_reached (l_variant_part.position)
+				elseif attached an_instruction.end_marker as l_end_marker then
+					print_position_reached (l_end_marker.position)
+				end
+				print_unset_object_test_locals_in_scope (l_old_object_test_scope)
+				current_object_test_scope.keep_object_tests (l_old_object_test_scope)
 			end
 			print_instruction (an_instruction.cursor_forth_instruction)
 			dedent
 			print_indentation
 			current_file.put_character ('}')
 			current_file.put_new_line
+			if debug_mode then
+				print_indentation
+				current_file.put_character ('d')
+				print_iteration_cursor_name (l_cursor_name, current_file)
+				current_file.put_character ('.')
+				current_file.put_string (c_in_scope)
+				print_assign_to
+				current_file.put_character ('0')
+				print_semicolon_newline
+			end
 			if l_temp_var /= Void then
 				mark_temp_variable_free (l_temp_var)
 			end
 			if l_temp_old_var /= Void then
 				mark_temp_variable_free (l_temp_old_var)
-			end
-			if debug_mode then
-				print_position_reached (an_instruction.last_position)
 			end
 		end
 
@@ -11834,6 +12312,7 @@ feature {NONE} -- Instruction generation
 			l_temp_var: detachable ET_IDENTIFIER
 			l_temp_old_var: detachable ET_IDENTIFIER
 			l_var_type: ET_DYNAMIC_PRIMARY_TYPE
+			l_old_object_test_scope: INTEGER
 		do
 			if line_generation_mode then
 				print_position (an_instruction.position, current_feature.static_feature.implementation_class)
@@ -11841,8 +12320,17 @@ feature {NONE} -- Instruction generation
 			if debug_mode then
 				print_position_reached (an_instruction.position)
 			end
-			if attached an_instruction.from_compound as l_from_compound and then not l_from_compound.is_empty then
+			if attached an_instruction.from_compound as l_from_compound then
 				print_compound (l_from_compound)
+			end
+			if debug_mode then
+				if attached an_instruction.invariant_part as l_invariant_part then
+					print_position_reached (l_invariant_part.position)
+				elseif an_instruction.has_old_variant_syntax and then attached an_instruction.variant_part as l_variant_part then
+					print_position_reached (l_variant_part.position)
+				elseif attached an_instruction.until_conditional as l_until_conditional then
+					print_position_reached (l_until_conditional.position)
+				end
 			end
 			if current_class.loop_assertions_enabled and attached an_instruction.variant_part as l_variant_part then
 				l_var_type := dynamic_type_set (l_variant_part.expression).static_type.primary_type
@@ -11865,7 +12353,7 @@ feature {NONE} -- Instruction generation
 			current_file.put_new_line
 			indent
 			if current_class.loop_assertions_enabled then
-				print_loop_assertions_and_while_header (an_instruction, l_temp_var, l_temp_old_var)
+				print_loop_assertions (an_instruction, l_temp_var, l_temp_old_var)
 			end
 			l_expression := an_instruction.until_expression
 			if line_generation_mode then
@@ -11873,6 +12361,14 @@ feature {NONE} -- Instruction generation
 			end
 			print_operand (l_expression)
 			fill_call_operands (1)
+			if debug_mode then
+				l_old_object_test_scope := current_object_test_scope.count
+				object_test_scope_builder.build_negated_scope (l_expression, current_object_test_scope, current_class_impl)
+				print_set_object_test_locals_in_scope (l_old_object_test_scope)
+				if attached an_instruction.loop_compound as l_loop_compound then
+					print_position_reached (l_loop_compound.position)
+				end
+			end
 			print_indentation
 			current_file.put_string (c_if)
 			current_file.put_character (' ')
@@ -11884,10 +12380,12 @@ feature {NONE} -- Instruction generation
 			current_file.put_character ('{')
 			current_file.put_new_line
 			indent
+			if debug_mode then
+				print_unset_object_test_locals_in_scope (l_old_object_test_scope)
+			end
 			print_indentation
 			current_file.put_string (c_break)
-			current_file.put_character (';')
-			current_file.put_new_line
+			print_semicolon_newline
 			dedent
 			print_indentation
 			current_file.put_character ('}')
@@ -11895,13 +12393,19 @@ feature {NONE} -- Instruction generation
 			if attached an_instruction.loop_compound as l_loop_compound then
 				print_compound (l_loop_compound)
 			end
+			if debug_mode then
+				if not an_instruction.has_old_variant_syntax and then attached an_instruction.variant_part as l_variant_part then
+					print_position_reached (l_variant_part.position)
+				else
+					print_position_reached (an_instruction.end_keyword.position)
+				end
+				print_unset_object_test_locals_in_scope (l_old_object_test_scope)
+				current_object_test_scope.keep_object_tests (l_old_object_test_scope)
+			end
 			dedent
 			print_indentation
 			current_file.put_character ('}')
 			current_file.put_new_line
-			if debug_mode then
-				print_position_reached (an_instruction.end_keyword.position)
-			end
 			if l_temp_var /= Void then
 				mark_temp_variable_free (l_temp_var)
 			end
@@ -15071,6 +15575,8 @@ feature {NONE} -- Expression generation
 			l_expression_dynamic_type_set: ET_DYNAMIC_TYPE_SET
 			l_elseif: ET_ELSEIF_EXPRESSION
 			i, nb: INTEGER
+			l_old_object_test_scope: INTEGER
+			l_old_elseif_object_test_scope: INTEGER
 		do
 			assignment_target := Void
 			if in_operand and debug_mode then
@@ -15098,6 +15604,12 @@ feature {NONE} -- Expression generation
 			current_file.put_character ('{')
 			current_file.put_new_line
 			indent
+			if debug_mode then
+				l_old_object_test_scope := current_object_test_scope.count
+				l_old_elseif_object_test_scope := l_old_object_test_scope
+				object_test_scope_builder.build_scope (a_expression.conditional_expression, current_object_test_scope, current_class_impl)
+				print_set_object_test_locals_in_scope (l_old_object_test_scope)
+			end
 			l_expression := a_expression.then_expression
 			l_expression_dynamic_type_set := dynamic_type_set (l_expression)
 			print_assignment_operand (l_expression, l_expression_dynamic_type_set, l_temp, l_dynamic_type)
@@ -15110,13 +15622,18 @@ feature {NONE} -- Expression generation
 				print_semicolon_newline
 			end
 			call_operands.wipe_out
-			dedent
-			print_indentation
-			current_file.put_character ('}')
 			if attached a_expression.elseif_parts as l_elseif_parts then
 				nb := l_elseif_parts.count
 				from i := 1 until i > nb loop
 					l_elseif := l_elseif_parts.item (i)
+					if debug_mode then
+						print_position_reached (l_elseif.position)
+						print_unset_object_test_locals_in_scope (l_old_elseif_object_test_scope)
+						current_object_test_scope.keep_object_tests (l_old_object_test_scope)
+					end
+					dedent
+					print_indentation
+					current_file.put_character ('}')
 					current_file.put_character (' ')
 					current_file.put_string (c_else)
 					current_file.put_character (' ')
@@ -15124,7 +15641,13 @@ feature {NONE} -- Expression generation
 					current_file.put_new_line
 					indent
 					if debug_mode then
-						print_position_reached (l_elseif.position)
+						if i = 1 then
+							object_test_scope_builder.build_negated_scope (a_expression.conditional_expression, current_object_test_scope, current_class_impl)
+						else
+							object_test_scope_builder.build_negated_scope (l_elseif_parts.item (i - 1).conditional_expression, current_object_test_scope, current_class_impl)
+						end
+						print_set_object_test_locals_in_scope (l_old_elseif_object_test_scope)
+						l_old_elseif_object_test_scope := current_object_test_scope.count
 					end
 					print_operand (l_elseif.conditional_expression)
 					fill_call_operands (1)
@@ -15139,6 +15662,10 @@ feature {NONE} -- Expression generation
 					current_file.put_character ('{')
 					current_file.put_new_line
 					indent
+					if debug_mode then
+						object_test_scope_builder.build_scope (l_elseif.conditional_expression, current_object_test_scope, current_class_impl)
+						print_set_object_test_locals_in_scope (l_old_elseif_object_test_scope)
+					end
 					l_expression := l_elseif.then_expression
 					l_expression_dynamic_type_set := dynamic_type_set (l_expression)
 					print_assignment_operand (l_expression, l_expression_dynamic_type_set, l_temp, l_dynamic_type)
@@ -15151,12 +15678,17 @@ feature {NONE} -- Expression generation
 						print_semicolon_newline
 					end
 					call_operands.wipe_out
-					dedent
-					print_indentation
-					current_file.put_character ('}')
 					i := i + 1
 				end
 			end
+			if debug_mode then
+				print_position_reached (a_expression.else_keyword.position)
+				print_unset_object_test_locals_in_scope (l_old_elseif_object_test_scope)
+				current_object_test_scope.keep_object_tests (l_old_object_test_scope)
+			end
+			dedent
+			print_indentation
+			current_file.put_character ('}')
 			current_file.put_character (' ')
 			current_file.put_string (c_else)
 			current_file.put_character (' ')
@@ -15164,7 +15696,13 @@ feature {NONE} -- Expression generation
 			current_file.put_new_line
 			indent
 			if debug_mode then
-				print_position_reached (a_expression.else_keyword.position)
+				if attached a_expression.elseif_parts as l_elseif_parts and then not l_elseif_parts.is_empty then
+					object_test_scope_builder.build_negated_scope (l_elseif_parts.last.conditional_expression, current_object_test_scope, current_class_impl)
+				else
+					object_test_scope_builder.build_negated_scope (a_expression.conditional_expression, current_object_test_scope, current_class_impl)
+				end
+				print_set_object_test_locals_in_scope (l_old_elseif_object_test_scope)
+				l_old_elseif_object_test_scope := current_object_test_scope.count
 			end
 			l_expression := a_expression.else_expression
 			l_expression_dynamic_type_set := dynamic_type_set (l_expression)
@@ -15178,16 +15716,33 @@ feature {NONE} -- Expression generation
 				print_semicolon_newline
 			end
 			call_operands.wipe_out
+			if debug_mode then
+				print_position_reached (a_expression.end_keyword.position)
+				print_unset_object_test_locals_in_scope (l_old_elseif_object_test_scope)
+				current_object_test_scope.keep_object_tests (l_old_object_test_scope)
+			end
+			if attached a_expression.elseif_parts as l_elseif_parts then
+				from i := nb until i < 1 loop
+					if debug_mode then
+						object_test_scope_builder.build_negated_scope (l_elseif_parts.item (i).conditional_expression, current_object_test_scope, current_class_impl)
+						print_unset_object_test_locals_in_scope (l_old_object_test_scope)
+						current_object_test_scope.keep_object_tests (l_old_object_test_scope)
+					end
+					dedent
+					print_indentation
+					current_file.put_character ('}')
+					current_file.put_new_line
+					i := i - 1
+				end
+			end
+			if debug_mode then
+				object_test_scope_builder.build_negated_scope (a_expression.conditional_expression, current_object_test_scope, current_class_impl)
+				print_unset_object_test_locals_in_scope (l_old_object_test_scope)
+				current_object_test_scope.keep_object_tests (l_old_object_test_scope)
+			end
 			dedent
 			print_indentation
 			current_file.put_character ('}')
-			from i := 1 until i > nb loop
-				current_file.put_new_line
-				dedent
-				print_indentation
-				current_file.put_character ('}')
-				i := i + 1
-			end
 			current_file.put_new_line
 			if l_temp_index /= 0 then
 					-- We had to wait until this stage to set the index of `l_temp'
@@ -15259,9 +15814,11 @@ feature {NONE} -- Expression generation
 			l_implies: BOOLEAN
 			l_or: BOOLEAN
 			l_and: BOOLEAN
+			l_is_semistrict: BOOLEAN
 			l_actual: ET_EXPRESSION
 			l_actual_type_set: ET_DYNAMIC_TYPE_SET
 			l_semistrict_target_not_set: BOOLEAN
+			l_old_object_test_scope: INTEGER
 		do
 			l_assignment_target := assignment_target
 			assignment_target := Void
@@ -15309,6 +15866,18 @@ feature {NONE} -- Expression generation
 				current_file.put_new_line
 				call_operands.wipe_out
 				indent
+				if debug_mode then
+					l_is_semistrict := l_name.is_infix_or_else or l_name.is_infix_or_else_symbol or l_name.is_infix_and_then or l_name.is_infix_and_then_symbol or l_implies
+					if l_is_semistrict then
+						l_old_object_test_scope := current_object_test_scope.count
+						if l_or then
+							object_test_scope_builder.build_negated_scope (l_target, current_object_test_scope, current_class_impl)
+						else
+							object_test_scope_builder.build_scope (l_target, current_object_test_scope, current_class_impl)
+						end
+						print_set_object_test_locals_in_scope (l_old_object_test_scope)
+					end
+				end
 				if l_implies and l_target.is_false_expression (current_type.base_type, False) then
 					print_indentation
 					print_writable (l_semistrict_target)
@@ -15339,6 +15908,10 @@ feature {NONE} -- Expression generation
 						print_attachment_expression (call_operands.first, l_actual_type_set, l_target_static_type)
 						print_semicolon_newline
 					end
+				end
+				if debug_mode and l_is_semistrict then
+					print_unset_object_test_locals_in_scope (l_old_object_test_scope)
+					current_object_test_scope.keep_object_tests (l_old_object_test_scope)
 				end
 				dedent
 				print_indentation
@@ -15480,6 +16053,41 @@ feature {NONE} -- Expression generation
 			end
 		end
 
+	print_inspect_expression (a_expression: ET_INSPECT_EXPRESSION)
+			-- Print `a_expression'.
+		require
+			a_expression_not_void: a_expression /= Void
+		local
+			l_temp: ET_IDENTIFIER
+			l_temp_index: INTEGER
+			l_dynamic_type_set: ET_DYNAMIC_TYPE_SET
+			l_dynamic_type: ET_DYNAMIC_TYPE
+		do
+			assignment_target := Void
+			if debug_mode then
+				print_position_reached (a_expression.position)
+			end
+				-- Declaration of temporary result.
+			l_dynamic_type_set := dynamic_type_set (a_expression)
+			l_dynamic_type := l_dynamic_type_set.static_type
+			l_temp := new_temp_variable (l_dynamic_type.primary_type)
+			mark_temp_variable_frozen (l_temp)
+				-- We will set the index of `l_temp' later because
+				-- it could still be used in `call_operands'.
+			l_temp_index := a_expression.index
+			operand_stack.force (l_temp)
+			print_inspect_component (a_expression, l_temp, l_dynamic_type)
+			if l_temp_index /= 0 then
+					-- We had to wait until this stage to set the index of `l_temp'
+					-- because it could have still been used in `call_operands'.
+				l_temp.set_index (l_temp_index)
+			end
+			mark_temp_variable_unfrozen (l_temp)
+			if debug_mode then
+				print_position_reached (a_expression.end_keyword.position)
+			end
+		end
+
 	print_integer_constant (a_constant: ET_INTEGER_CONSTANT)
 			-- Print `a_constant'.
 		require
@@ -15609,41 +16217,6 @@ feature {NONE} -- Expression generation
 			end
 		end
 
-	print_inspect_expression (a_expression: ET_INSPECT_EXPRESSION)
-			-- Print `a_expression'.
-		require
-			a_expression_not_void: a_expression /= Void
-		local
-			l_temp: ET_IDENTIFIER
-			l_temp_index: INTEGER
-			l_dynamic_type_set: ET_DYNAMIC_TYPE_SET
-			l_dynamic_type: ET_DYNAMIC_TYPE
-		do
-			assignment_target := Void
-			if debug_mode then
-				print_position_reached (a_expression.position)
-			end
-				-- Declaration of temporary result.
-			l_dynamic_type_set := dynamic_type_set (a_expression)
-			l_dynamic_type := l_dynamic_type_set.static_type
-			l_temp := new_temp_variable (l_dynamic_type.primary_type)
-			mark_temp_variable_frozen (l_temp)
-				-- We will set the index of `l_temp' later because
-				-- it could still be used in `call_operands'.
-			l_temp_index := a_expression.index
-			operand_stack.force (l_temp)
-			print_inspect_component (a_expression, l_temp, l_dynamic_type)
-			if l_temp_index /= 0 then
-					-- We had to wait until this stage to set the index of `l_temp'
-					-- because it could have still been used in `call_operands'.
-				l_temp.set_index (l_temp_index)
-			end
-			mark_temp_variable_unfrozen (l_temp)
-			if debug_mode then
-				print_position_reached (a_expression.end_keyword.position)
-			end
-		end
-
 	print_iteration_cursor (a_iteration_cursor: ET_ITERATION_CURSOR)
 			-- Print `a_iteration_cursor'.
 		require
@@ -15758,6 +16331,7 @@ feature {NONE} -- Expression generation
 			l_temp_var: detachable ET_IDENTIFIER
 			l_temp_old_var: detachable ET_IDENTIFIER
 			l_var_type: ET_DYNAMIC_PRIMARY_TYPE
+			l_old_object_test_scope: INTEGER
 		do
 			assignment_target := Void
 			if in_operand and debug_mode then
@@ -15767,6 +16341,7 @@ feature {NONE} -- Expression generation
 			l_cursor_type_set := dynamic_type_set (l_cursor_name)
 			l_cursor_type := l_cursor_type_set.static_type
 			current_iteration_cursor_types.force_last (l_cursor_type.primary_type)
+			current_iteration_components.force_last (an_expression)
 			current_iteration_cursors.force_last (current_iteration_cursor_types.count, l_cursor_name.seed)
 				-- Call to `new_cursor'.
 			print_assignment_operand (an_expression.new_cursor_expression, l_cursor_type_set, l_cursor_name, l_cursor_type)
@@ -15779,6 +16354,25 @@ feature {NONE} -- Expression generation
 				print_semicolon_newline
 			end
 			call_operands.wipe_out
+			if debug_mode then
+				print_indentation
+				current_file.put_character ('d')
+				print_iteration_cursor_name (l_cursor_name, current_file)
+				current_file.put_character ('.')
+				current_file.put_string (c_in_scope)
+				print_assign_to
+				current_file.put_character ('1')
+				print_semicolon_newline
+				if attached an_expression.invariant_part as l_invariant_part then
+					print_position_reached (l_invariant_part.position)
+				elseif an_expression.has_old_variant_syntax and then attached an_expression.variant_part as l_variant_part then
+					print_position_reached (l_variant_part.position)
+				elseif attached an_expression.until_conditional as l_until_conditional then
+					print_position_reached (l_until_conditional.position)
+				elseif attached an_expression.loop_marker as l_loop_marker then
+					print_position_reached (l_loop_marker.position)
+				end
+			end
 				-- Declaration of temporary result.
 			l_boolean_type := current_dynamic_system.dynamic_primary_type (current_universe_impl.boolean_type, current_type.base_type)
 			l_temp := new_temp_variable (l_boolean_type)
@@ -15817,13 +16411,23 @@ feature {NONE} -- Expression generation
 			current_file.put_new_line
 			indent
 			if current_class.loop_assertions_enabled then
-				print_loop_assertions_and_while_header (an_expression, l_temp_var, l_temp_old_var)
+				print_loop_assertions (an_expression, l_temp_var, l_temp_old_var)
+			end
+			if debug_mode then
+				l_old_object_test_scope := current_object_test_scope.count
 			end
 			print_operand (an_expression.cursor_after_expression)
 			if attached an_expression.until_conditional as l_until_conditional then
 				l_expression := l_until_conditional.expression
 				print_operand (l_expression)
 				fill_call_operands (2)
+				if debug_mode then
+					object_test_scope_builder.build_negated_scope (l_expression, current_object_test_scope, current_class_impl)
+					print_set_object_test_locals_in_scope (l_old_object_test_scope)
+					if attached an_expression.loop_marker as l_loop_marker then
+						print_position_reached (l_loop_marker.position)
+					end
+				end
 			else
 				fill_call_operands (1)
 			end
@@ -15837,14 +16441,12 @@ feature {NONE} -- Expression generation
 			end
 			print_temp_name (l_temp, current_file)
 			current_file.put_character (')')
-			current_file.put_character ('|')
-			current_file.put_character ('|')
+			print_or_else
 			current_file.put_character ('(')
 			print_expression (call_operands.first)
 			current_file.put_character (')')
 			if call_operands.count = 2 then
-				current_file.put_character ('|')
-				current_file.put_character ('|')
+				print_or_else
 				current_file.put_character ('(')
 				print_expression (call_operands.item (2))
 				current_file.put_character (')')
@@ -15855,6 +16457,9 @@ feature {NONE} -- Expression generation
 			current_file.put_new_line
 			call_operands.wipe_out
 			indent
+			if debug_mode then
+				print_unset_object_test_locals_in_scope (l_old_object_test_scope)
+			end
 			print_indentation
 			current_file.put_string (c_break)
 			print_semicolon_newline
@@ -15863,10 +16468,24 @@ feature {NONE} -- Expression generation
 			current_file.put_character ('}')
 			current_file.put_new_line
 				-- Iteration expression.
+			if debug_mode then
+				if attached an_expression.loop_marker as l_loop_marker then
+					print_position_reached (l_loop_marker.position)
+				end
+			end
 			l_expression := an_expression.iteration_expression
 			l_expression_dynamic_type_set := dynamic_type_set (l_expression)
 			print_assignment_operand (l_expression, l_expression_dynamic_type_set, l_temp, l_boolean_type)
 			fill_call_operands (1)
+			if debug_mode then
+				if not an_expression.has_old_variant_syntax and then attached an_expression.variant_part as l_variant_part then
+					print_position_reached (l_variant_part.position)
+				elseif attached an_expression.end_marker as l_end_marker then
+					print_position_reached (l_end_marker.position)
+				end
+				print_unset_object_test_locals_in_scope (l_old_object_test_scope)
+				current_object_test_scope.keep_object_tests (l_old_object_test_scope)
+			end
 			if call_operands.first /= l_temp then
 				print_indentation
 				print_temp_name (l_temp, current_file)
@@ -15882,6 +16501,14 @@ feature {NONE} -- Expression generation
 			current_file.put_character ('}')
 			current_file.put_new_line
 			if debug_mode then
+				print_indentation
+				current_file.put_character ('d')
+				print_iteration_cursor_name (l_cursor_name, current_file)
+				current_file.put_character ('.')
+				current_file.put_string (c_in_scope)
+				print_assign_to
+				current_file.put_character ('0')
+				print_semicolon_newline
 				set_last_non_empty_line (an_expression.last_position.line)
 			end
 			if l_temp_var /= Void then
@@ -16454,12 +17081,13 @@ feature {NONE} -- Expression generation
 			l_source := an_expression.expression
 			l_source_type_set := dynamic_type_set (l_source)
 			l_source_type := l_source_type_set.static_type
-			l_name := an_expression.name
 			l_type := an_expression.type
-			if l_name /= Void then
+			if attached {ET_NAMED_OBJECT_TEST} an_expression as l_named_object_test then
+				l_name := l_named_object_test.name
 				l_target_type_set := dynamic_type_set (l_name)
 				l_target_type := l_target_type_set.static_type
 				current_object_test_local_types.force_last (l_target_type.primary_type)
+				current_named_object_tests.force_last (l_named_object_test)
 					-- Note that the following line works even when we have two different object-tests
 					-- form two different inherited pre- or postconditions with the same name seed
 					-- because they cannot have scope overlap.
@@ -21334,6 +21962,21 @@ error_handler.report_warning_message ("ET_C_GENERATOR.print_once_procedure_inlin
 					current_file.put_character (',')
 					current_file.put_character ('0')
 					current_file.put_character (',')
+						-- Object-test local values for the debugger.
+					current_file.put_character ('0')
+					current_file.put_character (',')
+					current_file.put_character ('0')
+					current_file.put_character (',')
+						-- Iteration cursor values for the debugger.
+					current_file.put_character ('0')
+					current_file.put_character (',')
+					current_file.put_character ('0')
+					current_file.put_character (',')
+						-- Inline separate argument values for the debugger.
+					current_file.put_character ('0')
+					current_file.put_character (',')
+					current_file.put_character ('0')
+					current_file.put_character (',')
 				end
 				current_file.put_string (c_ac)
 				current_file.put_string (c_arrow)
@@ -21668,12 +22311,14 @@ error_handler.report_warning_message ("ET_C_GENERATOR.print_once_procedure_inlin
 			l_result_type: ET_DYNAMIC_PRIMARY_TYPE
 			l_target_type: ET_DYNAMIC_TYPE
 			l_target_type_is_separate: BOOLEAN
+			l_agent_inline_separate_argument_name: ET_IDENTIFIER 
 			old_file: KI_TEXT_OUTPUT_STREAM
 		do
 			old_file := current_file
 			l_name := an_agent.name
 			l_arguments := an_agent.arguments
 			l_result := an_agent.implicit_result
+			l_agent_inline_separate_argument_name := agent_inline_separate_argument.name
 			l_target_type := dynamic_type_set (agent_target).static_type
 			if use_scoop and l_target_type.is_separate then
 				l_target_type_is_separate := True
@@ -21681,7 +22326,7 @@ error_handler.report_warning_message ("ET_C_GENERATOR.print_once_procedure_inlin
 				current_file.put_string (c_ge_scoop_session)
 				current_file.put_character ('*')
 				current_file.put_character (' ')
-				print_separate_argument_session_name (agent_inline_separate_argument.name, current_file)
+				print_separate_argument_session_name (l_agent_inline_separate_argument_name, current_file)
 				print_assign_to
 				current_file.put_character ('0')
 				print_semicolon_newline
@@ -21691,8 +22336,28 @@ error_handler.report_warning_message ("ET_C_GENERATOR.print_once_procedure_inlin
 				print_indentation
 				print_type_declaration (l_target_type.primary_type, current_file)
 				current_file.put_character (' ')
-				print_inline_separate_argument_name (agent_inline_separate_argument.name, current_file)
+				print_inline_separate_argument_name (l_agent_inline_separate_argument_name, current_file)
 				print_semicolon_newline
+				if debug_mode then
+					print_indentation
+					current_file.put_string (c_ge_debug_variable)
+					current_file.put_character (' ')
+					current_file.put_character ('d')
+					print_inline_separate_argument_name (l_agent_inline_separate_argument_name, current_file)
+					print_assign_to
+					current_file.put_character ('{')
+					print_escaped_string (l_agent_inline_separate_argument_name.lower_name)
+					current_file.put_character (',')
+					current_file.put_character ('0')
+					current_file.put_character (',')
+					current_file.put_integer (l_target_type.primary_type.id)
+					current_file.put_character (',')
+					current_file.put_string ("(void* volatile)")
+					current_file.put_character ('&')
+					print_inline_separate_argument_name (l_agent_inline_separate_argument_name, current_file)
+					current_file.put_character ('}')
+					print_semicolon_newline
+				end
 			end
 			if l_result /= Void then
 					-- Query or Tuple label.
@@ -21707,6 +22372,7 @@ error_handler.report_warning_message ("ET_C_GENERATOR.print_once_procedure_inlin
 			end
 			current_file := current_function_body_buffer
 			if l_target_type_is_separate then
+				print_indentation
 				current_file.put_string (c_ac)
 				current_file.put_string (c_arrow)
 				current_file.put_string (c_last_rescue)
@@ -21747,14 +22413,14 @@ error_handler.report_warning_message ("ET_C_GENERATOR.print_once_procedure_inlin
 				current_file.put_string (c_if)
 				current_file.put_character (' ')
 				current_file.put_character ('(')
-				print_separate_argument_session_name (agent_inline_separate_argument.name, current_file)
+				print_separate_argument_session_name (l_agent_inline_separate_argument_name, current_file)
 				current_file.put_character (')')
 				current_file.put_character (' ')
 				current_file.put_string (c_ge_scoop_session_close)
 				current_file.put_character ('(')
 				current_file.put_string (c_sr)
 				print_comma
-				print_separate_argument_session_name (agent_inline_separate_argument.name, current_file)
+				print_separate_argument_session_name (l_agent_inline_separate_argument_name, current_file)
 				print_comma
 				current_file.put_character ('0')
 				current_file.put_character (')')
@@ -24618,6 +25284,7 @@ feature {NONE} -- SCOOP
 					dedent
 					print_indentation
 					current_file.put_character ('}')
+					current_file.put_new_line
 					print_indentation
 					current_file.put_string (c_ac)
 					current_file.put_string (c_arrow)
@@ -25576,8 +26243,8 @@ feature {NONE} -- SCOOP
 					print_assign_to
 					current_file.put_character ('0')
 					print_semicolon_newline
-					print_indentation
 					if nb > 1 then
+						print_indentation
 						current_file.put_string (c_uint32_t)
 						current_file.put_character (' ')
 						print_separate_argument_session_is_open_name (l_name, current_file)
@@ -38174,6 +38841,21 @@ feature {NONE} -- C function generation
 					current_file.put_character (',')
 					current_file.put_character ('0')
 					current_file.put_character (',')
+						-- Object-test local values for the debugger.
+					current_file.put_character ('0')
+					current_file.put_character (',')
+					current_file.put_character ('0')
+					current_file.put_character (',')
+						-- Iteration cursor values for the debugger.
+					current_file.put_character ('0')
+					current_file.put_character (',')
+					current_file.put_character ('0')
+					current_file.put_character (',')
+						-- Inline separate argument values for the debugger.
+					current_file.put_character ('0')
+					current_file.put_character (',')
+					current_file.put_character ('0')
+					current_file.put_character (',')
 				end
 				current_file.put_character ('0')
 				current_file.put_character ('}')
@@ -41088,12 +41770,21 @@ feature {NONE} -- Breakpoint generation
 
 	set_last_non_empty_line (a_line: INTEGER)
 			-- Set `last_non_empty_line` to `a_line`.
+			-- Do not descrease `last_non_empty_line`.
 		do
-			if a_line > 0 then
+			if a_line > last_non_empty_line then
 				last_non_empty_line := a_line
 			end
 		ensure
-			last_non_empty_line_set: if a_line > 0 then last_non_empty_line = a_line else last_non_empty_line = old last_non_empty_line end
+			last_non_empty_line_set: if a_line > last_non_empty_line then last_non_empty_line = a_line else last_non_empty_line = old last_non_empty_line end
+		end
+
+	reset_last_non_empty_line (a_line: INTEGER)
+			-- Set `last_non_empty_line` to `a_line`.
+		do
+			last_non_empty_line := a_line
+		ensure
+			last_non_empty_line_reset: last_non_empty_line = a_line
 		end
 
 	breakpoints: DS_HASH_TABLE [DS_ARRAYED_LIST_2 [INTEGER, INTEGER], ET_CLASS]
@@ -41117,8 +41808,8 @@ feature {NONE} -- Breakpoint generation
 			l_class := current_class_impl
 			l_first_line := last_non_empty_line + 1
 			l_last_line := a_position.line
-			set_last_non_empty_line (l_last_line)
 			if l_class.filename /= Void and l_last_line >= l_first_line then
+				set_last_non_empty_line (l_last_line)
 				add_breakpoint (l_class, l_first_line, l_last_line)
 				print_breakpoint_hit (l_class, l_last_line)
 			end
@@ -42313,6 +43004,8 @@ feature {NONE} -- Assertion generation
 			l_inherited: BOOLEAN
 			l_current_class: ET_CLASS
 			l_current_class_impl: ET_CLASS
+			l_old_object_test_scope: INTEGER
+			l_previous_object_test_scope: INTEGER
 		do
 			l_separate_formal_arguments := separate_formal_arguments
 			if use_scoop then
@@ -42348,6 +43041,7 @@ feature {NONE} -- Assertion generation
 				if l_count > 0 and l_preconditions /= Void then
 					if debug_mode then
 						l_old_last_non_empty_line := last_non_empty_line
+						l_old_object_test_scope := current_object_test_scope.count
 					end
 					l_current_class := current_class
 					print_preconditions_comment
@@ -42372,10 +43066,10 @@ feature {NONE} -- Assertion generation
 								print_set_exception_trace_location
 								if l_current_class /= l_current_class_impl then
 									l_inherited := True
-									set_last_non_empty_line (l_preconditions.position.line - 1)
+									reset_last_non_empty_line (l_preconditions.position.line - 1)
 								elseif l_inherited then
 									l_inherited := False
-									set_last_non_empty_line (l_old_last_non_empty_line)
+									reset_last_non_empty_line (l_old_last_non_empty_line)
 								end
 							end
 							print_position_reached (l_preconditions.position)
@@ -42499,6 +43193,11 @@ feature {NONE} -- Assertion generation
 										current_file.put_character ('}')
 										current_file.put_new_line
 									end
+									if debug_mode then
+										l_previous_object_test_scope := current_object_test_scope.count
+										object_test_scope_builder.build_scope (l_expression, current_object_test_scope, current_class_impl)
+										print_set_object_test_locals_in_scope (l_previous_object_test_scope)
+									end
 								end
 								i := i + 1
 							end
@@ -42512,6 +43211,8 @@ feature {NONE} -- Assertion generation
 								elseif attached {ET_EXTERNAL_ROUTINE_CLOSURE} current_closure_impl.implementation_closure as l_closure then
 									print_position_reached (l_closure.language.position)
 								end
+								print_unset_object_test_locals_in_scope (l_old_object_test_scope)
+								current_object_test_scope.keep_object_tests (l_old_object_test_scope)
 							end
 							if
 								k /= l_count and
@@ -42541,7 +43242,7 @@ feature {NONE} -- Assertion generation
 					end
 					if debug_mode and l_inherited then
 						print_set_exception_trace_location
-						set_last_non_empty_line (l_old_last_non_empty_line)
+						reset_last_non_empty_line (l_old_last_non_empty_line)
 					end
 					if a_correctness_enabled then
 						print_after_assertions
@@ -42595,7 +43296,8 @@ feature {NONE} -- Assertion generation
 			l_old_last_non_empty_line: INTEGER
 			l_current_class: ET_CLASS
 			l_current_class_impl: ET_CLASS
-			l_inherited: BOOLEAN			
+			l_inherited: BOOLEAN
+			l_old_object_test_scope: INTEGER
 		do
 			if attached {ET_FEATURE} a_feature as l_feature then
 				l_old_index_offset := index_offset
@@ -42604,6 +43306,7 @@ feature {NONE} -- Assertion generation
 				if nb > 0 then
 					if debug_mode then
 						l_old_last_non_empty_line := last_non_empty_line
+						l_old_object_test_scope := current_object_test_scope.count
 					end
 					l_current_class := current_class
 					print_postconditions_comment
@@ -42619,10 +43322,10 @@ feature {NONE} -- Assertion generation
 								print_set_exception_trace_location
 								if l_current_class /= l_current_class_impl then
 									l_inherited := True
-									set_last_non_empty_line (l_postconditions.position.line - 1)
+									reset_last_non_empty_line (l_postconditions.position.line - 1)
 								elseif l_inherited then
 									l_inherited := False
-									set_last_non_empty_line (l_old_last_non_empty_line)
+									reset_last_non_empty_line (l_old_last_non_empty_line)
 								end
 							end
 							print_position_reached (l_postconditions.position)
@@ -42634,13 +43337,15 @@ feature {NONE} -- Assertion generation
 							elseif attached {ET_ROUTINE_CLOSURE} current_closure_impl.implementation_closure as l_closure then
 								print_position_reached (l_closure.end_keyword.position)
 							end
+							print_unset_object_test_locals_in_scope (l_old_object_test_scope)
+							current_object_test_scope.keep_object_tests (l_old_object_test_scope)
 						end
 						current_postconditions := l_old_postconditions
 						i := i + 1
 					end
 					if debug_mode and l_inherited then
 						print_set_exception_trace_location
-						set_last_non_empty_line (l_old_last_non_empty_line)
+						reset_last_non_empty_line (l_old_last_non_empty_line)
 					end
 					print_after_assertions
 				end
@@ -42660,6 +43365,8 @@ feature {NONE} -- Assertion generation
 					elseif attached {ET_ROUTINE_CLOSURE} current_closure_impl.implementation_closure as l_closure then
 						print_position_reached (l_closure.end_keyword.position)
 					end
+					print_unset_object_test_locals_in_scope (l_old_object_test_scope)
+					current_object_test_scope.keep_object_tests (l_old_object_test_scope)
 				end
 				current_postconditions := l_old_postconditions
 				print_after_assertions
@@ -42750,7 +43457,7 @@ feature {NONE} -- Assertion generation
 						if l_inherited then
 							print_set_exception_trace_location
 						end
-						set_last_non_empty_line (l_old_last_non_empty_line)
+						reset_last_non_empty_line (l_old_last_non_empty_line)
 					end
 					index_offset := l_old_index_offset
 				end
@@ -42765,7 +43472,7 @@ feature {NONE} -- Assertion generation
 					print_old_expressions_comment
 					print_old_expression_declarations (l_old_expressions)
 					if debug_mode then
-						set_last_non_empty_line (l_old_last_non_empty_line)
+						reset_last_non_empty_line (l_old_last_non_empty_line)
 					end
 					l_old_expressions.wipe_out
 				end
@@ -42787,6 +43494,7 @@ feature {NONE} -- Assertion generation
 			l_old_expression: ET_OLD_EXPRESSION
 			l_old_expression_temp_variables: like old_expression_temp_variables
 			l_old_expression_exception_temp_variables: like old_expression_exception_temp_variables
+			l_old_object_test_scope: INTEGER
 		do
 			l_old_expression_temp_variables := old_expression_temp_variables
 			l_old_expression_exception_temp_variables := old_expression_exception_temp_variables
@@ -42794,7 +43502,8 @@ feature {NONE} -- Assertion generation
 			from i := 1 until i > nb loop
 				l_old_expression := a_old_expressions.item (i)
 				if debug_mode then
-					set_last_non_empty_line (l_old_expression.position.line - 1)
+					l_old_object_test_scope := current_object_test_scope.count
+					reset_last_non_empty_line (l_old_expression.position.line - 1)
 				end
 				l_type := dynamic_type_set (l_old_expression).static_type.primary_type
 				l_temp := new_temp_variable (l_type)
@@ -42823,23 +43532,53 @@ feature {NONE} -- Assertion generation
 				end
 				call_operands.wipe_out
 				print_after_old_expression
+				if debug_mode then
+					reset_last_non_empty_line (l_old_object_test_scope)
+				end
 				i := i + 1
 			end
 		end
 
-	print_loop_assertions_and_while_header (a_repetition_component: ET_REPETITION_COMPONENT; a_temp_var, a_temp_old_var: detachable ET_IDENTIFIER)
+	print_loop_assertions (a_repetition_component: ET_REPETITION_COMPONENT; a_temp_var, a_temp_old_var: detachable ET_IDENTIFIER)
 			-- Print to `current_file' the loop invariant and variant of `a_repetition_component'.
 			-- `a_temp_var', `a_temp_old_var' are temporary variables used to checked the loop variant.
 		require
 			a_repetition_component_not_void: a_repetition_component /= Void
+		local
+			l_old_object_test_scope: INTEGER
+			l_old_last_non_empty_line: INTEGER
 		do
 			if a_repetition_component.invariant_part /= Void or a_repetition_component.variant_part /= Void then
 				print_before_assertions (False)
 			end
 			if attached a_repetition_component.invariant_part as l_invariant_part then
+				if debug_mode then
+					print_position_reached (l_invariant_part.position)
+					l_old_object_test_scope := current_object_test_scope.count
+				end	
 				print_assertions (l_invariant_part, c_ge_ex_linv)
+				if debug_mode then
+					print_unset_object_test_locals_in_scope (l_old_object_test_scope)
+					current_object_test_scope.keep_object_tests (l_old_object_test_scope)
+					if
+						a_repetition_component.has_old_variant_syntax and then
+						attached a_repetition_component.variant_part as l_variant_part
+					then
+						print_position_reached (l_variant_part.variant_keyword.position)
+					elseif attached a_repetition_component.until_conditional as l_until_conditional then
+						print_position_reached (l_until_conditional.position)
+					elseif attached a_repetition_component.loop_marker as l_loop_marker then
+						print_position_reached (l_loop_marker.position)
+					end
+				end
 			end
 			if attached a_repetition_component.variant_part as l_variant_part and a_temp_var /= Void and a_temp_old_var /= Void then
+				if debug_mode then
+					if not a_repetition_component.has_old_variant_syntax then
+						l_old_last_non_empty_line := last_non_empty_line
+						reset_last_non_empty_line (l_variant_part.position.line - 1)
+					end
+				end
 				print_operand (l_variant_part.expression)
 				fill_call_operands (1)
 				print_indentation
@@ -42847,6 +43586,15 @@ feature {NONE} -- Assertion generation
 				print_assign_to
 				print_expression (call_operands.first)
 				print_semicolon_newline
+				if debug_mode then
+					if a_repetition_component.has_old_variant_syntax then
+						if attached a_repetition_component.until_conditional as l_until_conditional then
+							print_position_reached (l_until_conditional.position)
+						end
+					elseif attached a_repetition_component.end_marker as l_end_marker then
+						print_position_reached (l_end_marker.position)
+					end
+				end
 				print_indentation
 				current_file.put_string (c_if)
 				current_file.put_character (' ')
@@ -42915,6 +43663,11 @@ feature {NONE} -- Assertion generation
 				print_assign_to
 				print_temp_name (a_temp_var, current_file)
 				print_semicolon_newline
+				if debug_mode then
+					if l_old_last_non_empty_line /= 0 then
+						reset_last_non_empty_line (l_old_last_non_empty_line)
+					end
+				end
 			end
 			if a_repetition_component.invariant_part /= Void or a_repetition_component.variant_part /= Void then
 				print_after_assertions
@@ -42923,12 +43676,14 @@ feature {NONE} -- Assertion generation
 
 	print_assertions (a_assertions: ET_ASSERTIONS; a_exception_code: STRING)
 			-- Print `a_assertions'.
+			-- Do not take the preceding keyword into account.
 		require
 			a_assertions_not_void: a_assertions /= Void
 			a_exception_code_not_void: a_exception_code /= Void
 		local
 			i, nb: INTEGER
 			l_assertion: ET_ASSERTION
+			l_previous_object_test_scope: INTEGER
 		do
 			if not a_assertions.are_all_true then
 				nb := a_assertions.count
@@ -42966,6 +43721,11 @@ feature {NONE} -- Assertion generation
 						print_indentation
 						current_file.put_character ('}')
 						current_file.put_new_line
+						if debug_mode then
+							l_previous_object_test_scope := current_object_test_scope.count
+							object_test_scope_builder.build_scope (l_expression, current_object_test_scope, current_class_impl)
+							print_set_object_test_locals_in_scope (l_previous_object_test_scope)
+						end
 					end
 					i := i + 1
 				end
@@ -50936,8 +51696,58 @@ feature {NONE} -- Object tests
 	current_object_test_locals: DS_HASH_TABLE [INTEGER, INTEGER]
 			-- Mapping between object-test local seeds and their indexes in `current_object_test_local_types'
 
-	object_test_local_name: ET_IDENTIFIER
-			-- Object-test local name to be used when printing declarations
+	current_named_object_tests: DS_ARRAYED_LIST [ET_NAMED_OBJECT_TEST]
+			-- Object-test locals which are used in `current_feature',
+			-- using the same indexes as in `current_object_test_local_types'
+
+	current_object_test_scope: ET_OBJECT_TEST_SCOPE
+			-- Object-tests for which we are currently in the
+			-- scope of their locals
+
+	object_test_scope_builder: ET_OBJECT_TEST_SCOPE_BUILDER
+			-- Object-tests local scope builder
+
+	print_set_object_test_locals_in_scope (a_old_object_test_scope: INTEGER)
+			-- Print to `current_file' code to indicate that the locals of
+			-- object tests in `current_object_test_scope` above
+			-- `a_old_object_test_scope` are inside their scope.
+		local
+			i, nb: INTEGER
+		do
+			nb := current_object_test_scope.count
+			from i := a_old_object_test_scope + 1 until i > nb loop
+				print_indentation
+				current_file.put_character ('d')
+				print_object_test_local_name (current_object_test_scope.object_tests.item (i).name, current_file)
+				current_file.put_character ('.')
+				current_file.put_string (c_in_scope)
+				print_assign_to
+				current_file.put_character ('1')
+				print_semicolon_newline
+				i := i + 1
+			end
+		end
+
+	print_unset_object_test_locals_in_scope (a_old_object_test_scope: INTEGER)
+			-- Print to `current_file' code to indicate that the locals of
+			-- object tests in `current_object_test_scope` above
+			-- `a_old_object_test_scope` are outside their scope.
+		local
+			i, nb: INTEGER
+		do
+			nb := current_object_test_scope.count
+			from i := a_old_object_test_scope + 1 until i > nb loop
+				print_indentation
+				current_file.put_character ('d')
+				print_object_test_local_name (current_object_test_scope.object_tests.item (i).name, current_file)
+				current_file.put_character ('.')
+				current_file.put_string (c_in_scope)
+				print_assign_to
+				current_file.put_character ('0')
+				print_semicolon_newline
+				i := i + 1
+			end
+		end
 
 feature {NONE} -- Iteration cursors
 
@@ -50946,6 +51756,10 @@ feature {NONE} -- Iteration cursors
 
 	current_iteration_cursors: DS_HASH_TABLE [INTEGER, INTEGER]
 			-- Mapping between iteration cursor seeds and their indexes in `current_iteration_cursor_types'
+
+	current_iteration_components: DS_ARRAYED_LIST [ET_ITERATION_COMPONENT]
+			-- iteration cursors which are used in `current_feature',
+			-- using the same indexes ass in `current_iteration_cursor_types'
 
 	iteration_cursor_name: ET_IDENTIFIER
 			-- Iteration cursor name to be used when printing declarations
@@ -51262,10 +52076,66 @@ feature {NONE} -- Identifiers
 			unused_identifiers.force_last (a_identifier)
 		end
 
+	new_identifier_list: DS_ARRAYED_LIST [ET_IDENTIFIER]
+			-- New list of identifiers
+		do
+			if unused_identifier_lists.is_empty then
+				create Result.make (100)
+			else
+				Result := unused_identifier_lists.last
+				unused_identifier_lists.remove_last
+				Result.wipe_out
+			end
+		ensure
+			new_identifier_list_not_void: Result /= Void
+			new_identifier_list_empty: Result.is_empty
+		end
+
+	free_identifier_list (a_list: DS_ARRAYED_LIST [ET_IDENTIFIER])
+			-- Free `a_list' so that it can be reused.
+		require
+			a_list_not_void: a_list /= Void
+		do
+			a_list.wipe_out
+			unused_identifier_lists.force_last (a_list)
+		end
+
+	new_identifier_indexes: DS_HASH_TABLE [INTEGER, ET_IDENTIFIER]
+			-- New mapping between identifiers and their indexes
+		do
+			if unused_identifier_indexes.is_empty then
+				create Result.make_map (100)
+			else
+				Result := unused_identifier_indexes.last
+				unused_identifier_indexes.remove_last
+				Result.wipe_out
+				Result.set_key_equality_tester (Void)
+			end
+		ensure
+			new_identifier_indexes_not_void: Result /= Void
+			new_identifier_indexes_empty: Result.is_empty
+			no_key_equality_tester: Result.key_equality_tester = Void
+		end
+
+	free_identifier_indexes (a_indexes: DS_HASH_TABLE [INTEGER, ET_IDENTIFIER])
+			-- Free `a_indexes' so that it can be reused.
+		require
+			a_indexes_not_void: a_indexes /= Void
+		do
+			a_indexes.wipe_out
+			unused_identifier_indexes.force_last (a_indexes)
+		end
+
 feature {NONE} -- Identifiers (Implementation)
 
 	unused_identifiers: DS_ARRAYED_LIST [ET_IDENTIFIER]
 			-- Identifiers that are not currently used
+
+	unused_identifier_lists: DS_ARRAYED_LIST [DS_ARRAYED_LIST [ET_IDENTIFIER]]
+			-- Identifier lists that are not currently used
+
+	unused_identifier_indexes: DS_ARRAYED_LIST [DS_HASH_TABLE [INTEGER, ET_IDENTIFIER]]
+			-- Identifier indexes that are not currently used
 
 feature {NONE} -- Inlined operands
 
@@ -52425,13 +53295,18 @@ feature {NONE} -- Constants
 	c_in_assertion: STRING = "in_assertion"
 	c_in_qualified_call: STRING = "in_qualified_call"
 	c_in_rescue: STRING = "in_rescue"
+	c_in_scope: STRING = "in_scope"
 	c_include: STRING = "#include"
 	c_initialize: STRING = "initialize"
+	c_inline_separate_argument_count: STRING = "inline_separate_argument_count"
+	c_inline_separate_arguments: STRING = "inline_separate_arguments"
 	c_int: STRING = "int"
 	c_int8_t: STRING = "int8_t"
 	c_int16_t: STRING = "int16_t"
 	c_int32_t: STRING = "int32_t"
 	c_int64_t: STRING = "int64_t"
+	c_iteration_cursor_count: STRING = "iteration_cursor_count"
+	c_iteration_cursors: STRING = "iteration_cursors"
 	c_intptr_t: STRING = "intptr_t"
 	c_is_blocking: STRING = "is_blocking"
 	c_is_passive: STRING = "is_passive"
@@ -52448,6 +53323,8 @@ feature {NONE} -- Constants
 	c_not_equal: STRING = "!="
 	c_not_not: STRING = ""
 	c_object: STRING = "object"
+	c_object_test_local_count: STRING = "object_test_local_count"
+	c_object_test_locals: STRING = "object_test_locals"
 	c_offsetof: STRING = "offsetof"
 	c_once_objects: STRING = "once_objects"
 	c_onces: STRING = "onces"
@@ -52642,12 +53519,17 @@ invariant
 	current_object_test_local_types_not_void: current_object_test_local_types /= Void
 	not_void_current_object_test_local_type: not current_object_test_local_types.has_void
 	current_object_test_locals_not_void: current_object_test_locals /= Void
-	object_test_local_name_not_void: object_test_local_name /= Void
-	object_test_local_name_is_object_test_local: object_test_local_name.is_object_test_local
+	current_named_object_tests_not_void: current_named_object_tests /= Void
+	no_void_current_named_object_test: not current_named_object_tests.has_void
+	current_named_object_tests_count: current_named_object_tests.count = current_object_test_local_types.count
+	current_object_test_scope_not_void: current_object_test_scope /= Void
+	object_test_scope_builder_not_void: object_test_scope_builder /= Void
 		-- Iteration cursors.
 	current_iteration_cursor_types_not_void: current_iteration_cursor_types /= Void
 	not_void_current_object_test_local_type: not current_iteration_cursor_types.has_void
 	current_iteration_cursors_not_void: current_iteration_cursors /= Void
+	current_iteration_components_not_void: current_iteration_components /= Void
+	no_void_current_iteration_component: not current_iteration_components.has_void
 	iteration_cursor_name_not_void: iteration_cursor_name /= Void
 	iteration_cursor_name_is_iteration_item: iteration_cursor_name.is_iteration_item
 		-- SCOOP.
@@ -52667,6 +53549,10 @@ invariant
 		-- Identifiers.
 	unused_identifiers_not_void: unused_identifiers /= Void
 	no_void_unused_identifier: not unused_identifiers.has_void
+	unused_identifier_lists_not_void: unused_identifier_lists /= Void
+	no_void_unused_identifier_list: not unused_identifier_lists.has_void
+	unused_identifier_indexes_not_void: unused_identifier_indexes /= Void
+	no_void_unused_identifier_indexes: not unused_identifier_indexes.has_void
 		-- C/C++ files.
 	included_header_filenames_not_void: included_header_filenames /= Void
 	no_void_included_header_filename: not included_header_filenames.has_void

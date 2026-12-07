@@ -5,7 +5,7 @@
 		"Eiffel quantifier expressions of the form '∀' or '∃'"
 
 	library: "Gobo Eiffel Tools Library"
-	copyright: "Copyright (c) 2019-2021, Eric Bezault and others"
+	copyright: "Copyright (c) 2019-2026, Eric Bezault and others"
 	license: "MIT License"
 
 class ET_QUANTIFIER_EXPRESSION
@@ -91,6 +91,12 @@ feature -- Access
 	bar_symbol: ET_SYMBOL
 			-- '¦' symbol
 
+	loop_marker: detachable ET_AST_LEAF
+			-- Actual beginning of `loop_body`
+		do
+			Result := bar_symbol
+		end
+
 	iteration_expression: ET_EXPRESSION
 			-- For all or there exists expression
 
@@ -108,6 +114,12 @@ feature -- Access
 
 	until_conditional: detachable ET_CONDITIONAL
 			-- Until conditional
+		do
+			-- Result := Void
+		end
+
+	end_keyword: detachable ET_KEYWORD
+			-- 'end' keyword
 		do
 			-- Result := Void
 		end
