@@ -14,6 +14,8 @@ inherit
 
 	ET_ITERATION_INSTRUCTION
 		redefine
+			loop_marker,
+			end_marker,
 			has_inline_separate_instruction,
 			has_retry_instruction,
 			nested_instruction_count
@@ -82,11 +84,23 @@ feature -- Access
 	bar_symbol: ET_SYMBOL
 			-- '¦' symbol
 
+	loop_marker: detachable ET_AST_LEAF
+		-- Actual beginning of `loop_body`
+	do
+		Result := bar_symbol
+	end
+
 	loop_compound: detachable ET_COMPOUND
 			-- Loop compound
 
 	close_repeat_symbol: ET_SYMBOL
 			-- '⟲' symbol
+
+	end_marker: detachable ET_AST_LEAF
+			-- End marker
+		do
+			Result := close_repeat_symbol
+		end
 
 	from_compound: detachable ET_COMPOUND
 			-- From compound
@@ -108,6 +122,12 @@ feature -- Access
 
 	until_conditional: detachable ET_CONDITIONAL
 			-- Until conditional
+		do
+			-- Result := Void
+		end
+
+	end_keyword: detachable ET_KEYWORD
+			-- 'end' keyword
 		do
 			-- Result := Void
 		end

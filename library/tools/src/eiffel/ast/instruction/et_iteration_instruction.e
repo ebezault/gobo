@@ -6,7 +6,7 @@
 		or repeat instructions).
 	]"
 	library: "Gobo Eiffel Tools Library"
-	copyright: "Copyright (c) 2019-2024, Eric Bezault and others"
+	copyright: "Copyright (c) 2019-2026, Eric Bezault and others"
 	license: "MIT License"
 
 deferred class ET_ITERATION_INSTRUCTION
@@ -14,7 +14,10 @@ deferred class ET_ITERATION_INSTRUCTION
 inherit
 
 	ET_ITERATION_COMPONENT
+		rename
+			loop_body as loop_compound
 		redefine
+			loop_compound,
 			has_result,
 			has_address_expression,
 			has_agent,
@@ -24,6 +27,7 @@ inherit
 
 	ET_REPETITION_INSTRUCTION
 		redefine
+			loop_compound,
 			has_result,
 			has_address_expression,
 			has_agent,
@@ -77,6 +81,13 @@ feature -- Status report
 		do
 			Result := iterable_expression.has_typed_object_test or
 				precursor {ET_REPETITION_INSTRUCTION}
+		end
+
+feature -- Access
+
+	loop_compound: detachable ET_COMPOUND
+			-- Loop compound
+		deferred
 		end
 
 end

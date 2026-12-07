@@ -6,7 +6,7 @@
 	]"
 
 	library: "Gobo Eiffel Tools Library"
-	copyright: "Copyright (c) 2012-2024, Eric Bezault and others"
+	copyright: "Copyright (c) 2012-2026, Eric Bezault and others"
 	license: "MIT License"
 
 deferred class ET_REPETITION_INSTRUCTION
@@ -14,7 +14,10 @@ deferred class ET_REPETITION_INSTRUCTION
 inherit
 
 	ET_REPETITION_COMPONENT
+		rename
+			loop_body as loop_compound
 		redefine
+			loop_compound,
 			has_result,
 			has_address_expression,
 			has_agent,
@@ -39,6 +42,14 @@ feature -- Access
 	loop_compound: detachable ET_COMPOUND
 			-- Loop compound
 		deferred
+		end
+
+	loop_marker: detachable ET_AST_LEAF
+			-- Actual beginning of `loop_body`
+		do
+			if attached loop_compound as l_loop_compound then
+				Result := l_loop_compound.keyword
+			end
 		end
 
 feature -- Status report

@@ -5,7 +5,7 @@
 		"Eiffel across expressions"
 
 	library: "Gobo Eiffel Tools Library"
-	copyright: "Copyright (c) 2012-2024, Eric Bezault and others"
+	copyright: "Copyright (c) 2012-2026, Eric Bezault and others"
 	license: "MIT License"
 
 class ET_ACROSS_EXPRESSION
@@ -15,6 +15,8 @@ inherit
 	ET_ITERATION_EXPRESSION
 
 	ET_ACROSS_COMPONENT
+		rename
+			loop_body as iteration_expression
 		undefine
 			has_result,
 			has_address_expression,
@@ -102,6 +104,14 @@ feature -- Access
 			-- Some or all expression
 		do
 			Result := iteration_conditional.expression
+		end
+
+	loop_marker: detachable ET_AST_LEAF
+			-- Actual beginning of `loop_body`
+		do
+			if attached {ET_KEYWORD_EXPRESSION} iteration_conditional as l_iteration_conditional then
+				Result := l_iteration_conditional.keyword
+			end
 		end
 
 feature -- Setting

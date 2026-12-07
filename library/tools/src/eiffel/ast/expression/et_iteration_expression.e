@@ -14,7 +14,10 @@ deferred class ET_ITERATION_EXPRESSION
 inherit
 
 	ET_ITERATION_COMPONENT
+		rename
+			loop_body as iteration_expression
 		redefine
+			iteration_expression,
 			has_result,
 			has_address_expression,
 			has_agent,

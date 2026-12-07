@@ -1,5 +1,13 @@
 # Release History
 
+## Version xx.xx.xx - xxxx
+
+### gec
+
+* Show object-test local values, iteration cursor values and
+  inline separate entity values in the debugger.
+* Improved breakpoint positions in the debugger.
+
 ## Version 26.11.30 - 30 November 2026
 
 ### gec

@@ -116,6 +116,7 @@ typedef volatile struct {
  */
 typedef volatile struct {
 	const char* volatile name;
+	uint8_t in_scope; /* Can this variable be used at the current position in the code? */
 	EIF_TYPE_INDEX volatile type_id; /* Type id, 0 implies a reference type. */
 	void* volatile address; /* Where to find the value. */
 } GE_debug_variable;
@@ -139,6 +140,12 @@ struct GE_call_struct {
 	uint32_t volatile argument_count;
 	GE_debug_variable** volatile locals;
 	uint32_t volatile local_count;
+	GE_debug_variable** volatile object_test_locals;
+	uint32_t volatile object_test_local_count;
+	GE_debug_variable** volatile iteration_cursors;
+	uint32_t volatile iteration_cursor_count;
+	GE_debug_variable** volatile inline_separate_arguments;
+	uint32_t volatile inline_separate_argument_count;
 #endif
 	GE_call* volatile caller; /* previous feature in the call chain */
 };
