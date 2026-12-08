@@ -7,6 +7,9 @@
 * Show object-test local values, iteration cursor values and
   inline separate entity values in the debugger.
 * Improved breakpoint positions in the debugger.
+* Added command-line option `-fms-extensions` when compiling
+  generated C code with clang on Windows. This is supposed to
+  be beneficial when compiling the code of the Boehm GC.
 
 ## Version 26.11.30 - 30 November 2026
 
