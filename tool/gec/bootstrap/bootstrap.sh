@@ -165,8 +165,8 @@ elif [ "$CC" = "mingw" ]; then
 elif [ "$CC" = "clang" ]; then
 	CC=clang
 	LD=clang
-	CFLAGS='-mcpu=baseline -pthread -Wno-unused-value -Wno-deprecated-declarations -fno-strict-aliasing -O2 -DNDEBUG'
-	LFLAGS='-mcpu=baseline -lm -pthread -fno-strict-aliasing -O2 -DNDEBUG'
+	CFLAGS='-pthread -Wno-unused-value -Wno-deprecated-declarations -fno-strict-aliasing -O2 -DNDEBUG'
+	LFLAGS='-lm -pthread -fno-strict-aliasing -O2 -DNDEBUG'
 	LFLAG_OUT='-o '
 	LLIBS=''
 	echo clang > "$GOBO/tool/gec/backend/c/config/default.cfg"

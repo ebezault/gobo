@@ -153,8 +153,8 @@ goto exit
 :clang
 	set CC=clang
 	set LD=clang
-	set CFLAGS=-mcpu=baseline -pthread -Wno-unused-value -Wno-deprecated-declarations -fno-strict-aliasing -O2 -DNDEBUG -fms-extensions
-	set LFLAGS=-mcpu=baseline -lm -pthread -fno-strict-aliasing -O2 -DNDEBUG -fms-extensions
+	set CFLAGS=-pthread -Wno-unused-value -Wno-deprecated-declarations -fno-strict-aliasing -O2 -DNDEBUG -fms-extensions
+	set LFLAGS=-lm -pthread -fno-strict-aliasing -O2 -DNDEBUG -fms-extensions
 	set LFLAG_OUT=-o 
 	set LLIBS=
 	set OBJ=.o
