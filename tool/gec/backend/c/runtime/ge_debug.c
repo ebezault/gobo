@@ -873,6 +873,51 @@ static void GE_unprotected_debug_step_out(uint32_t thread_id)
 }
 
 /*
+ * Current object in `a_frame` if the call is not static
+ * and the target type is not expanded. Null otherwise.
+ */
+static EIF_REFERENCE GE_debug_current_reference_of_frame(GE_call* a_frame)
+{
+	void* object = a_frame->object;
+
+	if (object && a_frame->argument_count > 0) {
+		GE_debug_variable* l_variable = a_frame->arguments[0];
+		if (*(void**)l_variable->address == object && !(GE_type_infos[l_variable->type_id].flags & GE_TYPE_FLAG_EXPANDED)) {
+			return (EIF_REFERENCE)object;
+		}
+	}
+	return 0;
+}
+
+#ifdef GE_USE_SCOOP
+/*
+ * SCOOP region of processor `a_thread`.
+ */
+static GE_scoop_region* GE_debug_scoop_region_of_thread(GE_context* a_thread)
+{
+	GE_call* l_root;
+	GE_call* l_frame;
+	EIF_REFERENCE l_root_object = 0;
+
+	l_root = a_thread->call;
+	l_frame = l_root;
+	while (l_frame) {
+		if (l_frame->object) {
+			l_root = l_frame;
+		}
+		l_frame = l_frame->caller;
+	}
+	if (l_root) {
+		EIF_REFERENCE l_root_object = GE_debug_current_reference_of_frame(l_root);
+		if (l_root_object) {
+			return l_root_object->region;
+		}
+	}
+	return a_thread->region;
+}
+#endif
+
+/*
  * Is `c` a printable unicode character?
  *
  * Thread-safe.
@@ -1050,6 +1095,10 @@ static void GE_unprotected_debug_write_variable(GE_debug_variable* a_variable)
 			}
 			fprintf(GE_debug_out, "\",\"type\":\"%s\",\"variablesReference\":", l_type_name);
 			attribute_count = GE_type_infos[l_object_type_id].attribute_count;
+#ifdef GE_USE_SCOOP
+			/* Extra attribute: SCOOP region. */
+			attribute_count++;
+#endif
 			if (GE_type_infos[l_value->id].flags & GE_TYPE_FLAG_SPECIAL) {
 				item_count = *(EIF_INTEGER*)((char*)l_value + GE_type_infos[l_value->id].attributes[1]->offset);
 				attribute_count--;
@@ -1125,8 +1174,9 @@ static void GE_unprotected_debug_write_variable(GE_debug_variable* a_variable)
 		char* l_type_name = (char*)GE_type_infos[l_type_id].name;
 		if (l_type_name[0] == '!') l_type_name++;
 		fprintf(GE_debug_out, "\"<0x%" EIF_POINTER_DISPLAY ">\",\"type\":\"%s\",\"variablesReference\":", (uintptr_t)l_value, l_type_name);
-		if (GE_type_infos[l_type_id].attribute_count > 0) {
-			fprintf(GE_debug_out, "{\"kind\":\"attributes\",\"id\":\"0x%016" EIF_POINTER_DISPLAY "\",\"typeId\":%d},\"namedVariables\":%u}", (uintptr_t)l_value, l_type_id, GE_type_infos[l_type_id].attribute_count);
+		attribute_count = GE_type_infos[l_type_id].attribute_count;
+		if (attribute_count > 0) {
+			fprintf(GE_debug_out, "{\"kind\":\"attributes\",\"id\":\"0x%016" EIF_POINTER_DISPLAY "\",\"typeId\":%d},\"namedVariables\":%u}", (uintptr_t)l_value, l_type_id, attribute_count);
 		} else {
 			fprintf(GE_debug_out, "0}");
 		}
@@ -1162,10 +1212,16 @@ static void GE_unprotected_debug_write_threads_body()
 			}
 			l_thread_id = l_thread->debug_thread_id;
 			if (l_thread_id == 1) {
+#ifdef GE_USE_SCOOP
+				GE_scoop_region* l_region = GE_debug_scoop_region_of_thread(l_thread);
+				fprintf(GE_debug_out, "{\"id\":1,\"name\":\"Main \u261E region <0x%" EIF_POINTER_DISPLAY ">\"}", (uintptr_t)l_region);
+#else
 				fprintf(GE_debug_out, "{\"id\":1,\"name\":\"Main\"}");
+#endif
 			} else {
 #ifdef GE_USE_SCOOP
-				fprintf(GE_debug_out, "{\"id\":%u,\"name\":\"SCOOP processor %u\"}", l_thread_id, l_thread_id - 1);
+				GE_scoop_region* l_region = GE_debug_scoop_region_of_thread(l_thread);
+				fprintf(GE_debug_out, "{\"id\":%u,\"name\":\"Processor %u \u261E region <0x%" EIF_POINTER_DISPLAY ">\"}", l_thread_id, l_thread_id - 1, (uintptr_t)l_region);
 #else
 				fprintf(GE_debug_out, "{\"id\":%u,\"name\":\"Thread %u\"}", l_thread_id, l_thread_id - 1);
 #endif
@@ -1222,6 +1278,9 @@ static void GE_unprotected_debug_write_stack_trace_body(uint32_t thread_id, uint
 		return;
 	} 
 	fprintf(GE_debug_out, "\"success\":true,\"body\":{\"stackFrames\":[");
+#ifdef GE_USE_SCOOP
+	GE_scoop_region* l_region = GE_debug_scoop_region_of_thread(l_thread);
+#endif
 	l_call = l_thread->call;
 	count = 0;
 	while (l_call) {
@@ -1247,6 +1306,12 @@ static void GE_unprotected_debug_write_stack_trace_body(uint32_t thread_id, uint
 		if (!l_call->caller || strcmp(l_call->feature_name, "GC dispose") == 0 || strcmp(l_call->feature_name, "SCOOP initialization") == 0) {
 			fprintf(GE_debug_out, ",\"presentationHint\":\"label\"");
 		} else {
+#ifdef GE_USE_SCOOP
+			EIF_REFERENCE l_current = GE_debug_current_reference_of_frame(l_call);
+			if (l_current && l_current->region != l_region) {
+				fprintf(GE_debug_out, ",\"presentationHint\":\"subtle\"");
+			}
+#endif
 			fprintf(GE_debug_out, ",\"source\":{\"name\":\"");
 			GE_unprotected_debug_write_escaped_string(l_call->class_name);
 			fprintf(GE_debug_out, "\",\"path\":\"");
@@ -1668,7 +1733,9 @@ static void GE_unprotected_debug_write_attribute_variables_body(void* object, EI
 	fprintf(GE_debug_out, "\"success\":true,\"body\":{\"variables\":[");
 	if (object) {
 		EIF_TYPE_INDEX l_type_id = type_id;
+		int l_is_expanded = 1;
 		if (!(GE_type_infos[type_id].flags & GE_TYPE_FLAG_EXPANDED)) {
+			l_is_expanded = 0;
 			l_type_id = ((EIF_REFERENCE)object)->id;
 			if ((GE_type_infos[l_type_id].flags & GE_TYPE_FLAG_EXPANDED) && !(GE_type_infos[l_type_id].flags & GE_TYPE_FLAG_BASIC_MASK)) {
 				/* This is a boxed user-defined expanded object. */
@@ -1678,16 +1745,39 @@ static void GE_unprotected_debug_write_attribute_variables_body(void* object, EI
 		uint32_t attribute_count = 0;
 		if(strcmp(filter, "named") == 0 || strcmp(filter, "all") == 0) {
 			attribute_count = GE_type_infos[l_type_id].attribute_count;
+#ifdef GE_USE_SCOOP
+			/* Extra attribute: SCOOP region. */
+			if (!l_is_expanded) {
+				attribute_count++;
+			}
+#endif
 			if (GE_type_infos[l_type_id].flags & GE_TYPE_FLAG_SPECIAL) {
 				attribute_count--;
 			}
 			for (i = start; i < attribute_count; i++) {
-				GE_attribute* l_attribute = GE_type_infos[l_type_id].attributes[i];
-				GE_debug_variable l_variable = {(char*)l_attribute->name, 1, GE_decoded_type(l_attribute->type_id).id, (void*)GE_field_address_at(l_attribute->offset, object, l_physical_offset)};
+				uint32_t l_attribute_id = i;
 				if (nb > 0) {
 					fputc(',', GE_debug_out);
 				}
-				GE_unprotected_debug_write_variable(&l_variable);
+#ifdef GE_USE_SCOOP
+				if (i == 0 && !l_is_expanded) {
+					GE_scoop_region* l_region = ((EIF_REFERENCE)object)->region;
+					char* l_passive = "";
+					if (l_region->is_passive) {
+						l_passive = " (passive)";
+					}
+					fprintf(GE_debug_out, "{\"name\":\"SCOOP region%s\",\"value\":\"<0x%" EIF_POINTER_DISPLAY ">\",\"variablesReference\":0}", l_passive, (uintptr_t)l_region);
+				} else {
+					if (!l_is_expanded) {
+						l_attribute_id--;
+					}
+#endif
+					GE_attribute* l_attribute = GE_type_infos[l_type_id].attributes[l_attribute_id];
+					GE_debug_variable l_variable = {(char*)l_attribute->name, 1, GE_decoded_type(l_attribute->type_id).id, (void*)GE_field_address_at(l_attribute->offset, object, l_physical_offset)};
+					GE_unprotected_debug_write_variable(&l_variable);
+#ifdef GE_USE_SCOOP
+				}
+#endif
 				nb++;
 				if (count > 0 && nb >= count) {
 					break;
