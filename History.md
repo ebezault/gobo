@@ -11,6 +11,7 @@
   generated C code with clang on Windows. This is supposed to
   be beneficial when compiling the code of the Boehm GC.
 * Show information about SCOOP regions in the debugger.
+* Improved the way string objects are shown in the debugger.
 
 ## Version 26.11.30 - 30 November 2026
 

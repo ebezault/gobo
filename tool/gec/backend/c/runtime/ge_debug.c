@@ -1015,7 +1015,7 @@ static void GE_unprotected_debug_write_variable(GE_debug_variable* a_variable)
 	uint32_t attribute_count;
 	uint32_t item_count = 0;
 
-	fprintf(GE_debug_out, "{\"name\":\"%s\",\"value\":", a_variable->name);
+	fprintf(GE_debug_out, "{\"name\":\"%s\",\"value\":\"", a_variable->name);
 	EIF_TYPE_INDEX l_type_id = a_variable->type_id;
 	if (l_type_id == 0 || !(GE_type_infos[l_type_id].flags & GE_TYPE_FLAG_EXPANDED)) {
 		EIF_REFERENCE l_value = *(EIF_REFERENCE*)a_variable->address;
@@ -1027,7 +1027,6 @@ static void GE_unprotected_debug_write_variable(GE_debug_variable* a_variable)
 			}
 			char* l_type_name = (char*)GE_type_infos[l_object_type_id].name;
 			if (l_type_name[0] == '!') l_type_name++;
-			fprintf(GE_debug_out, "\"<0x%" EIF_POINTER_DISPLAY ">", (uintptr_t)l_value);
 			if (l_object_type_id == GE_str8_type_id) {
 				EIF_STRING_8* l_string = (EIF_STRING_8*)l_value;
 				EIF_CHARACTER_8* l_special = (EIF_CHARACTER_8*)GE_sp8_base_address(l_string->area);
@@ -1036,7 +1035,7 @@ static void GE_unprotected_debug_write_variable(GE_debug_variable* a_variable)
 				if (l_count > GE_DEBUG_MAX_STRING_COUNT) {
 					l_count = GE_DEBUG_MAX_STRING_COUNT;
 				}
-				fprintf(GE_debug_out, " \\\"");
+				fprintf(GE_debug_out, "\\\"");
 				for (i = 0; i < l_count; i++) {
 					GE_unprotected_debug_write_printable_character((uint32_t)l_special[i]);
 				}
@@ -1052,7 +1051,7 @@ static void GE_unprotected_debug_write_variable(GE_debug_variable* a_variable)
 				if (l_count > GE_DEBUG_MAX_STRING_COUNT) {
 					l_count = GE_DEBUG_MAX_STRING_COUNT;
 				}
-				fprintf(GE_debug_out, " \\\"");
+				fprintf(GE_debug_out, "\\\"");
 				for (i = 0; i < l_count; i++) {
 					GE_unprotected_debug_write_printable_character((uint32_t)l_special[i]);
 				}
@@ -1068,7 +1067,7 @@ static void GE_unprotected_debug_write_variable(GE_debug_variable* a_variable)
 				if (l_count > GE_DEBUG_MAX_STRING_COUNT) {
 					l_count = GE_DEBUG_MAX_STRING_COUNT;
 				}
-				fprintf(GE_debug_out, " \\\"");
+				fprintf(GE_debug_out, "\\\"");
 				for (i = 0; i < l_count; i++) {
 					GE_unprotected_debug_write_printable_character((uint32_t)l_special[i]);
 				}
@@ -1084,7 +1083,7 @@ static void GE_unprotected_debug_write_variable(GE_debug_variable* a_variable)
 				if (l_count > GE_DEBUG_MAX_STRING_COUNT) {
 					l_count = GE_DEBUG_MAX_STRING_COUNT;
 				}
-				fprintf(GE_debug_out, " \\\"");
+				fprintf(GE_debug_out, "\\\"");
 				for (i = 0; i < l_count; i++) {
 					GE_unprotected_debug_write_printable_character((uint32_t)l_special[i]);
 				}
@@ -1092,6 +1091,8 @@ static void GE_unprotected_debug_write_variable(GE_debug_variable* a_variable)
 					fprintf(GE_debug_out, "...");
 				}
 				fprintf(GE_debug_out, "\\\"");
+			} else {
+				fprintf(GE_debug_out, "<0x%" EIF_POINTER_DISPLAY ">", (uintptr_t)l_value);
 			}
 			fprintf(GE_debug_out, "\",\"type\":\"%s\",\"variablesReference\":", l_type_name);
 			attribute_count = GE_type_infos[l_object_type_id].attribute_count;
@@ -1118,62 +1119,62 @@ static void GE_unprotected_debug_write_variable(GE_debug_variable* a_variable)
 		} else if (l_type_id != 0) {
 			char* l_type_name = (char*)GE_type_infos[l_type_id].name;
 			if (l_type_name[0] == '!') l_type_name++;
-			fprintf(GE_debug_out, "\"Void\",\"type\":\"%s\",\"variablesReference\":0}", l_type_name);
+			fprintf(GE_debug_out, "Void\",\"type\":\"%s\",\"variablesReference\":0}", l_type_name);
 		} else {
-			fprintf(GE_debug_out, "\"Void\",\"variablesReference\":0}");
+			fprintf(GE_debug_out, "Void\",\"variablesReference\":0}");
 		}
 	} else if ((GE_type_infos[l_type_id].flags & GE_TYPE_FLAG_BASIC_MASK) == GE_TYPE_FLAG_BOOLEAN) {
 		EIF_BOOLEAN l_value = *(EIF_BOOLEAN*)a_variable->address;
-		fprintf(GE_debug_out, "\"%s\",\"type\":\"BOOLEAN\",\"variablesReference\":0}", EIF_TEST(l_value)?"True": "False");
+		fprintf(GE_debug_out, "%s\",\"type\":\"BOOLEAN\",\"variablesReference\":0}", EIF_TEST(l_value)?"True": "False");
 	} else if ((GE_type_infos[l_type_id].flags & GE_TYPE_FLAG_BASIC_MASK) == GE_TYPE_FLAG_CHARACTER_8) {
 		EIF_CHARACTER_8 l_value = *(EIF_CHARACTER_8*)a_variable->address;
-		fprintf(GE_debug_out, "\"%u '", (uint32_t)l_value);
+		fprintf(GE_debug_out, "%u '", (uint32_t)l_value);
 		GE_unprotected_debug_write_printable_character((uint32_t)l_value);
 		fprintf(GE_debug_out, "'\",\"type\":\"CHARACTER_8\",\"variablesReference\":0}");
 	} else if ((GE_type_infos[l_type_id].flags & GE_TYPE_FLAG_BASIC_MASK) == GE_TYPE_FLAG_CHARACTER_32) {
 		EIF_CHARACTER_32 l_value = *(EIF_CHARACTER_32*)a_variable->address;
-		fprintf(GE_debug_out, "\"%u '", (uint32_t)l_value);
+		fprintf(GE_debug_out, "%u '", (uint32_t)l_value);
 		GE_unprotected_debug_write_printable_character((uint32_t)l_value);
 		fprintf(GE_debug_out, "'\",\"type\":\"CHARACTER_32\",\"variablesReference\":0}");
 	} else if ((GE_type_infos[l_type_id].flags & GE_TYPE_FLAG_BASIC_MASK) == GE_TYPE_FLAG_INTEGER_8) {
 		EIF_INTEGER_8 l_value = *(EIF_INTEGER_8*)a_variable->address;
-		fprintf(GE_debug_out, "\"%d\",\"type\":\"INTEGER_8\",\"variablesReference\":0}", l_value);
+		fprintf(GE_debug_out, "%d\",\"type\":\"INTEGER_8\",\"variablesReference\":0}", l_value);
 	} else if ((GE_type_infos[l_type_id].flags & GE_TYPE_FLAG_BASIC_MASK) == GE_TYPE_FLAG_INTEGER_16) {
 		EIF_INTEGER_16 l_value = *(EIF_INTEGER_16*)a_variable->address;
-		fprintf(GE_debug_out, "\"%d\",\"type\":\"INTEGER_16\",\"variablesReference\":0}", l_value);
+		fprintf(GE_debug_out, "%d\",\"type\":\"INTEGER_16\",\"variablesReference\":0}", l_value);
 	} else if ((GE_type_infos[l_type_id].flags & GE_TYPE_FLAG_BASIC_MASK) == GE_TYPE_FLAG_INTEGER_32) {
 		EIF_INTEGER_32 l_value = *(EIF_INTEGER_32*)a_variable->address;
-		fprintf(GE_debug_out, "\"%d\",\"type\":\"INTEGER_32\",\"variablesReference\":0}", l_value);
+		fprintf(GE_debug_out, "%d\",\"type\":\"INTEGER_32\",\"variablesReference\":0}", l_value);
 	} else if ((GE_type_infos[l_type_id].flags & GE_TYPE_FLAG_BASIC_MASK) == GE_TYPE_FLAG_INTEGER_64) {
 		EIF_INTEGER_64 l_value = *(EIF_INTEGER_64*)a_variable->address;
-		fprintf(GE_debug_out, "\"%" PRId64 "\",\"type\":\"INTEGER_64\",\"variablesReference\":0}", l_value);
+		fprintf(GE_debug_out, "%" PRId64 "\",\"type\":\"INTEGER_64\",\"variablesReference\":0}", l_value);
 	} else if ((GE_type_infos[l_type_id].flags & GE_TYPE_FLAG_BASIC_MASK) == GE_TYPE_FLAG_NATURAL_8) {
 		EIF_NATURAL_8 l_value = *(EIF_NATURAL_8*)a_variable->address;
-		fprintf(GE_debug_out, "\"%u\",\"type\":\"NATURAL_8\",\"variablesReference\":0}", l_value);
+		fprintf(GE_debug_out, "%u\",\"type\":\"NATURAL_8\",\"variablesReference\":0}", l_value);
 	} else if ((GE_type_infos[l_type_id].flags & GE_TYPE_FLAG_BASIC_MASK) == GE_TYPE_FLAG_NATURAL_16) {
 		EIF_NATURAL_16 l_value = *(EIF_NATURAL_16*)a_variable->address;
-		fprintf(GE_debug_out, "\"%u\",\"type\":\"NATURAL_16\",\"variablesReference\":0}", l_value);
+		fprintf(GE_debug_out, "%u\",\"type\":\"NATURAL_16\",\"variablesReference\":0}", l_value);
 	} else if ((GE_type_infos[l_type_id].flags & GE_TYPE_FLAG_BASIC_MASK) == GE_TYPE_FLAG_NATURAL_32) {
 		EIF_NATURAL_32 l_value = *(EIF_NATURAL_32*)a_variable->address;
-		fprintf(GE_debug_out, "\"%u\",\"type\":\"NATURAL_32\",\"variablesReference\":0}", l_value);
+		fprintf(GE_debug_out, "%u\",\"type\":\"NATURAL_32\",\"variablesReference\":0}", l_value);
 	} else if ((GE_type_infos[l_type_id].flags & GE_TYPE_FLAG_BASIC_MASK) == GE_TYPE_FLAG_NATURAL_64) {
 		EIF_NATURAL_64 l_value = *(EIF_NATURAL_64*)a_variable->address;
-		fprintf(GE_debug_out, "\"%" PRIu64 "\",\"type\":\"NATURAL_64\",\"variablesReference\":0}", l_value);
+		fprintf(GE_debug_out, "%" PRIu64 "\",\"type\":\"NATURAL_64\",\"variablesReference\":0}", l_value);
 	} else if ((GE_type_infos[l_type_id].flags & GE_TYPE_FLAG_BASIC_MASK) == GE_TYPE_FLAG_REAL_32) {
 		EIF_REAL_32 l_value = *(EIF_REAL_32*)a_variable->address;
-		fprintf(GE_debug_out, "\"%g\",\"type\":\"REAL_32\",\"variablesReference\":0}", l_value);
+		fprintf(GE_debug_out, "%g\",\"type\":\"REAL_32\",\"variablesReference\":0}", l_value);
 	} else if ((GE_type_infos[l_type_id].flags & GE_TYPE_FLAG_BASIC_MASK) == GE_TYPE_FLAG_REAL_64) {
 		EIF_REAL_64 l_value = *(EIF_REAL_64*)a_variable->address;
-		fprintf(GE_debug_out, "\"%.17g\",\"type\":\"REAL_64\",\"variablesReference\":0}", l_value);
+		fprintf(GE_debug_out, "%.17g\",\"type\":\"REAL_64\",\"variablesReference\":0}", l_value);
 	} else if ((GE_type_infos[l_type_id].flags & GE_TYPE_FLAG_BASIC_MASK) == GE_TYPE_FLAG_POINTER) {
 		EIF_POINTER l_value = *(EIF_POINTER*)a_variable->address;
-		fprintf(GE_debug_out, "\"<0x%" EIF_POINTER_DISPLAY ">\",\"type\":\"POINTER\",\"variablesReference\":0}", (uintptr_t)l_value);
+		fprintf(GE_debug_out, "<0x%" EIF_POINTER_DISPLAY ">\",\"type\":\"POINTER\",\"variablesReference\":0}", (uintptr_t)l_value);
 	} else {
 		/* User-defined expanded attribute type. */
 		void* l_value = (void*)a_variable->address;
 		char* l_type_name = (char*)GE_type_infos[l_type_id].name;
 		if (l_type_name[0] == '!') l_type_name++;
-		fprintf(GE_debug_out, "\"<0x%" EIF_POINTER_DISPLAY ">\",\"type\":\"%s\",\"variablesReference\":", (uintptr_t)l_value, l_type_name);
+		fprintf(GE_debug_out, "<0x%" EIF_POINTER_DISPLAY ">\",\"type\":\"%s\",\"variablesReference\":", (uintptr_t)l_value, l_type_name);
 		attribute_count = GE_type_infos[l_type_id].attribute_count;
 		if (attribute_count > 0) {
 			fprintf(GE_debug_out, "{\"kind\":\"attributes\",\"id\":\"0x%016" EIF_POINTER_DISPLAY "\",\"typeId\":%d},\"namedVariables\":%u}", (uintptr_t)l_value, l_type_id, attribute_count);
@@ -1726,6 +1727,7 @@ static void GE_unprotected_debug_write_attribute_variables_body(void* object, EI
 	uint32_t i;
 	uint32_t nb = 0;
 	uint32_t l_physical_offset = 0;
+	int l_is_string = 0;
 
 	if (!GE_debug_out) {
 		return;
@@ -1745,6 +1747,10 @@ static void GE_unprotected_debug_write_attribute_variables_body(void* object, EI
 		uint32_t attribute_count = 0;
 		if(strcmp(filter, "named") == 0 || strcmp(filter, "all") == 0) {
 			attribute_count = GE_type_infos[l_type_id].attribute_count;
+			if ((l_type_id == GE_str8_type_id) || (l_type_id == GE_str32_type_id) || (l_type_id == GE_istr8_type_id) || (l_type_id == GE_istr32_type_id)) {
+				l_is_string = 1;
+				attribute_count++;
+			}
 #ifdef GE_USE_SCOOP
 			/* Extra attribute: SCOOP region. */
 			if (!l_is_expanded) {
@@ -1755,29 +1761,37 @@ static void GE_unprotected_debug_write_attribute_variables_body(void* object, EI
 				attribute_count--;
 			}
 			for (i = start; i < attribute_count; i++) {
+				int l_done = 0;
 				uint32_t l_attribute_id = i;
 				if (nb > 0) {
 					fputc(',', GE_debug_out);
 				}
+				if (l_is_string) {
+					l_attribute_id--;
+					if (i == 0) {
+						fprintf(GE_debug_out, "{\"name\":\"Address\",\"value\":\"<0x%" EIF_POINTER_DISPLAY ">\",\"variablesReference\":0}", (uintptr_t)object);
+						l_done = 1;
+					}
+				}
 #ifdef GE_USE_SCOOP
-				if (i == 0 && !l_is_expanded) {
-					GE_scoop_region* l_region = ((EIF_REFERENCE)object)->region;
-					char* l_passive = "";
-					if (l_region->is_passive) {
-						l_passive = " (passive)";
+				if (!l_is_expanded) {
+					l_attribute_id--;
+					if (i == (l_is_string?1:0)) {
+						GE_scoop_region* l_region = ((EIF_REFERENCE)object)->region;
+						char* l_passive = "";
+						if (l_region->is_passive) {
+							l_passive = " (passive)";
+						}
+						fprintf(GE_debug_out, "{\"name\":\"SCOOP region%s\",\"value\":\"<0x%" EIF_POINTER_DISPLAY ">\",\"variablesReference\":0}", l_passive, (uintptr_t)l_region);
+						l_done = 1;
 					}
-					fprintf(GE_debug_out, "{\"name\":\"SCOOP region%s\",\"value\":\"<0x%" EIF_POINTER_DISPLAY ">\",\"variablesReference\":0}", l_passive, (uintptr_t)l_region);
-				} else {
-					if (!l_is_expanded) {
-						l_attribute_id--;
-					}
+				}
 #endif
+				if (!l_done) {
 					GE_attribute* l_attribute = GE_type_infos[l_type_id].attributes[l_attribute_id];
 					GE_debug_variable l_variable = {(char*)l_attribute->name, 1, GE_decoded_type(l_attribute->type_id).id, (void*)GE_field_address_at(l_attribute->offset, object, l_physical_offset)};
 					GE_unprotected_debug_write_variable(&l_variable);
-#ifdef GE_USE_SCOOP
 				}
-#endif
 				nb++;
 				if (count > 0 && nb >= count) {
 					break;
