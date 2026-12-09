@@ -12,6 +12,8 @@
   be beneficial when compiling the code of the Boehm GC.
 * Show information about SCOOP regions in the debugger.
 * Improved the way string objects are shown in the debugger.
+* Show non-basic object type as a field (and not just as a
+  tooltip) in the debugger.
 
 ## Version 26.11.30 - 30 November 2026
 
