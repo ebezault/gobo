@@ -116,6 +116,9 @@ typedef volatile struct {
  */
 typedef volatile struct {
 	const char* volatile name;
+	const char* volatile filename;
+	uint32_t volatile line;
+	uint32_t volatile column;
 	uint8_t in_scope; /* Can this variable be used at the current position in the code? */
 	EIF_TYPE_INDEX volatile type_id; /* Type id, 0 implies a reference type. */
 	void* volatile address; /* Where to find the value. */

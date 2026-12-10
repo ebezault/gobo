@@ -110,6 +110,11 @@ typedef volatile struct {
 #if defined(GE_USE_ATTRIBUTE_NAME) || defined(GE_DEBUG_MODE)
 	const char* volatile name; /* Attribute name */
 #endif
+#ifdef GE_DEBUG_MODE
+	const char* volatile filename;
+	uint32_t volatile line;
+	uint32_t volatile column;
+#endif
 #if defined(GE_USE_ATTRIBUTE_TYPE_ID) || defined(GE_DEBUG_MODE)
 	EIF_ENCODED_TYPE volatile type_id; /* Static type id */
 #endif
@@ -141,6 +146,9 @@ typedef volatile struct {
 #endif
 #if defined(GE_USE_TYPE_NAME) || defined(GE_DEBUG_MODE)
 	const char* volatile name; /* Full type name */
+#endif
+#ifdef GE_DEBUG_MODE
+	const char* volatile filename;
 #endif
 #ifdef GE_USE_TYPE_GENERIC_PARAMETERS
 	EIF_ENCODED_TYPE* volatile generic_parameters;

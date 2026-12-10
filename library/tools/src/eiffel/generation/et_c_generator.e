@@ -246,14 +246,13 @@ feature {NONE} -- Initialization
 			create current_object_test_local_types.make (20)
 			create current_object_test_locals.make_map (20)
 			create current_named_object_tests.make (20)
+			create current_named_object_test_classes_impl.make (20)
 			create current_object_test_scope.make
 			create object_test_scope_builder.make (a_system_processor)
 			create current_iteration_cursor_types.make (20)
 			create current_iteration_cursors.make_map (20)
 			create current_iteration_components.make (20)
-			create iteration_cursor_name.make ("u1")
-			iteration_cursor_name.set_iteration_item (True)
-			iteration_cursor_name.set_seed (1)
+			create current_iteration_component_classes_impl.make (20)
 			create current_inline_separate_arguments.make (20)
 			create current_equalities.make (20)
 			create current_agents.make (20)
@@ -3077,6 +3076,17 @@ feature {NONE} -- Feature generation
 						current_file.put_character ('{')
 						print_escaped_string (tokens.current_keyword.text)
 						current_file.put_character (',')
+						if attached a_feature.implementation_class.filename as l_filename then
+							print_escaped_string (l_filename)
+						else
+							current_file.put_character ('%"')
+							current_file.put_character ('%"')
+						end
+						current_file.put_character (',')
+						current_file.put_character ('1')
+						current_file.put_character (',')
+						current_file.put_character ('1')
+						current_file.put_character (',')
 						current_file.put_character ('1')
 						current_file.put_character (',')
 						current_file.put_integer (current_type.id)
@@ -3103,6 +3113,17 @@ feature {NONE} -- Feature generation
 							print_assign_to
 							current_file.put_character ('{')
 							print_escaped_string (l_name.lower_name)
+							current_file.put_character (',')
+							if attached a_feature.implementation_class.filename as l_filename then
+								print_escaped_string (l_filename)
+							else
+								current_file.put_character ('%"')
+								current_file.put_character ('%"')
+							end
+							current_file.put_character (',')
+							current_file.put_integer (l_name.position.line)
+							current_file.put_character (',')
+							current_file.put_integer (l_name.position.column)
 							current_file.put_character (',')
 							current_file.put_character ('1')
 							current_file.put_character (',')
@@ -3178,6 +3199,23 @@ feature {NONE} -- Feature generation
 						print_assign_to
 						current_file.put_character ('{')
 						print_escaped_string (tokens.result_keyword.text)
+						current_file.put_character (',')
+						if attached a_feature.implementation_class.filename as l_filename then
+							print_escaped_string (l_filename)
+						else
+							current_file.put_character ('%"')
+							current_file.put_character ('%"')
+						end
+						current_file.put_character (',')
+						if attached a_feature.type as l_type then
+							current_file.put_integer (l_type.position.line)
+							current_file.put_character (',')
+							current_file.put_integer (l_type.position.column)
+						else
+							current_file.put_character ('1')
+							current_file.put_character (',')
+							current_file.put_character ('1')
+						end
 						current_file.put_character (',')
 						current_file.put_character ('1')
 						current_file.put_character (',')
@@ -7700,6 +7738,17 @@ error_handler.report_warning_message ("**** language not recognized: " + l_langu
 					current_file.put_character ('{')
 					print_escaped_string (tokens.current_keyword.text)
 					current_file.put_character (',')
+					if attached a_feature.implementation_class.filename as l_filename then
+						print_escaped_string (l_filename)
+					else
+						current_file.put_character ('%"')
+						current_file.put_character ('%"')
+					end
+					current_file.put_character (',')
+					current_file.put_character ('1')
+					current_file.put_character (',')
+					current_file.put_character ('1')
+					current_file.put_character (',')
 					current_file.put_character ('1')
 					current_file.put_character (',')
 					current_file.put_integer (current_type.id)
@@ -7726,6 +7775,17 @@ error_handler.report_warning_message ("**** language not recognized: " + l_langu
 						print_assign_to
 						current_file.put_character ('{')
 						print_escaped_string (l_name.lower_name)
+						current_file.put_character (',')
+						if attached a_feature.implementation_class.filename as l_filename then
+							print_escaped_string (l_filename)
+						else
+							current_file.put_character ('%"')
+							current_file.put_character ('%"')
+						end
+						current_file.put_character (',')
+						current_file.put_integer (l_name.position.line)
+						current_file.put_character (',')
+						current_file.put_integer (l_name.position.column)
 						current_file.put_character (',')
 						current_file.put_character ('1')
 						current_file.put_character (',')
@@ -8082,6 +8142,23 @@ error_handler.report_warning_message ("**** language not recognized: " + l_langu
 					current_file.put_character ('{')
 					print_escaped_string (tokens.result_keyword.text)
 					current_file.put_character (',')
+					if attached current_class_impl.filename as l_filename then
+						print_escaped_string (l_filename)
+					else
+						current_file.put_character ('%"')
+						current_file.put_character ('%"')
+					end
+					current_file.put_character (',')
+					if attached a_feature.type as l_type then
+						current_file.put_integer (l_type.position.line)
+						current_file.put_character (',')
+						current_file.put_integer (l_type.position.column)
+					else
+						current_file.put_character ('1')
+						current_file.put_character (',')
+						current_file.put_character ('1')
+					end
+					current_file.put_character (',')
 					current_file.put_character ('1')
 					current_file.put_character (',')
 					current_file.put_integer (a_result_type.id)
@@ -8108,6 +8185,17 @@ error_handler.report_warning_message ("**** language not recognized: " + l_langu
 						print_assign_to
 						current_file.put_character ('{')
 						print_escaped_string (l_name.lower_name)
+						current_file.put_character (',')
+						if attached current_class_impl.filename as l_filename then
+							print_escaped_string (l_filename)
+						else
+							current_file.put_character ('%"')
+							current_file.put_character ('%"')
+						end
+						current_file.put_character (',')
+						current_file.put_integer (l_name.position.line)
+						current_file.put_character (',')
+						current_file.put_integer (l_name.position.column)
 						current_file.put_character (',')
 						current_file.put_character ('1')
 						current_file.put_character (',')
@@ -9105,6 +9193,17 @@ error_handler.report_warning_message ("**** language not recognized: " + l_langu
 					current_file.put_character ('{')
 					print_escaped_string (tokens.current_keyword.text)
 					current_file.put_character (',')
+					if attached a_feature.implementation_class.filename as l_filename then
+						print_escaped_string (l_filename)
+					else
+						current_file.put_character ('%"')
+						current_file.put_character ('%"')
+					end
+					current_file.put_character (',')
+					current_file.put_character ('1')
+					current_file.put_character (',')
+					current_file.put_character ('1')
+					current_file.put_character (',')
 					current_file.put_character ('1')
 					current_file.put_character (',')
 					current_file.put_integer (current_type.id)
@@ -9239,6 +9338,17 @@ error_handler.report_warning_message ("**** language not recognized: " + l_langu
 						print_assign_to
 						current_file.put_character ('{')
 						print_escaped_string (tokens.result_keyword.text)
+						current_file.put_character (',')
+						if attached a_feature.implementation_class.filename as l_filename then
+							print_escaped_string (l_filename)
+						else
+							current_file.put_character ('%"')
+							current_file.put_character ('%"')
+						end
+						current_file.put_character (',')
+						current_file.put_integer (a_feature.type.position.line)
+						current_file.put_character (',')
+						current_file.put_integer (a_feature.type.position.column)
 						current_file.put_character (',')
 						current_file.put_character ('1')
 						current_file.put_character (',')
@@ -9489,6 +9599,17 @@ error_handler.report_warning_message ("**** language not recognized: " + l_langu
 				current_file.put_character ('{')
 				print_escaped_string (tokens.current_keyword.text)
 				current_file.put_character (',')
+				if attached current_class.filename as l_filename then
+					print_escaped_string (l_filename)
+				else
+					current_file.put_character ('%"')
+					current_file.put_character ('%"')
+				end
+				current_file.put_character (',')
+				current_file.put_character ('1')
+				current_file.put_character (',')
+				current_file.put_character ('1')
+				current_file.put_character (',')
 				current_file.put_character ('1')
 				current_file.put_character (',')
 				current_file.put_integer (current_type.id)
@@ -9662,6 +9783,7 @@ error_handler.report_warning_message ("**** language not recognized: " + l_langu
 			l_names: DS_ARRAYED_LIST [ET_IDENTIFIER]
 			l_name_indexes: DS_HASH_TABLE [INTEGER, ET_IDENTIFIER]
 			l_name: ET_IDENTIFIER
+			l_class_impl: ET_CLASS
 		do
 			indent
 			nb := current_object_test_local_types.count
@@ -9671,6 +9793,7 @@ error_handler.report_warning_message ("**** language not recognized: " + l_langu
 			from i := 1 until i > nb loop
 				l_type := current_object_test_local_types.item (i)
 				l_name := current_named_object_tests.item (i).name
+				l_class_impl := current_named_object_test_classes_impl.item (i)
 				print_indentation
 				print_type_declaration (l_type, current_file)
 				if
@@ -9702,6 +9825,17 @@ error_handler.report_warning_message ("**** language not recognized: " + l_langu
 					print_assign_to
 					current_file.put_character ('{')
 					print_escaped_string (l_name.lower_name)
+					current_file.put_character (',')
+					if attached l_class_impl.filename as l_filename then
+						print_escaped_string (l_filename)
+					else
+						current_file.put_character ('%"')
+						current_file.put_character ('%"')
+					end
+					current_file.put_character (',')
+					current_file.put_integer (l_name.position.line)
+					current_file.put_character (',')
+					current_file.put_integer (l_name.position.column)
 					current_file.put_character (',')
 					current_file.put_character ('0')
 					current_file.put_character (',')
@@ -9773,6 +9907,7 @@ error_handler.report_warning_message ("**** language not recognized: " + l_langu
 			dedent
 			current_object_test_locals.wipe_out
 			current_named_object_tests.wipe_out
+			current_named_object_test_classes_impl.wipe_out
 			current_object_test_local_types.wipe_out
 			current_object_test_scope.wipe_out
 		end
@@ -9786,6 +9921,7 @@ error_handler.report_warning_message ("**** language not recognized: " + l_langu
 			l_names: DS_ARRAYED_LIST [ET_IDENTIFIER]
 			l_name_indexes: DS_HASH_TABLE [INTEGER, ET_IDENTIFIER]
 			l_name: ET_IDENTIFIER
+			l_class_impl: ET_CLASS
 		do
 			indent
 			nb := current_iteration_cursor_types.count
@@ -9795,6 +9931,7 @@ error_handler.report_warning_message ("**** language not recognized: " + l_langu
 			from i := 1 until i > nb loop
 				l_type := current_iteration_cursor_types.item (i)
 				l_name := current_iteration_components.item (i).unfolded_cursor_name
+				l_class_impl := current_iteration_component_classes_impl.item (i)
 				print_indentation
 				print_type_declaration (l_type, current_file)
 				if
@@ -9824,6 +9961,17 @@ error_handler.report_warning_message ("**** language not recognized: " + l_langu
 					print_assign_to
 					current_file.put_character ('{')
 					print_escaped_string (l_name.lower_name)
+					current_file.put_character (',')
+					if attached l_class_impl.filename as l_filename then
+						print_escaped_string (l_filename)
+					else
+						current_file.put_character ('%"')
+						current_file.put_character ('%"')
+					end
+					current_file.put_character (',')
+					current_file.put_integer (l_name.position.line)
+					current_file.put_character (',')
+					current_file.put_integer (l_name.position.column)
 					current_file.put_character (',')
 					current_file.put_character ('0')
 					current_file.put_character (',')
@@ -9895,6 +10043,7 @@ error_handler.report_warning_message ("**** language not recognized: " + l_langu
 			dedent
 			current_iteration_cursors.wipe_out
 			current_iteration_components.wipe_out
+			current_iteration_component_classes_impl.wipe_out
 			current_iteration_cursor_types.wipe_out
 		end
 
@@ -9946,6 +10095,17 @@ error_handler.report_warning_message ("**** language not recognized: " + l_langu
 							print_assign_to
 							current_file.put_character ('{')
 							print_escaped_string (l_name.lower_name)
+							current_file.put_character (',')
+							if attached current_class_impl.filename as l_filename then
+								print_escaped_string (l_filename)
+							else
+								current_file.put_character ('%"')
+								current_file.put_character ('%"')
+							end
+							current_file.put_character (',')
+							current_file.put_integer (l_name.position.line)
+							current_file.put_character (',')
+							current_file.put_integer (l_name.position.column)
 							current_file.put_character (',')
 							current_file.put_character ('0')
 							current_file.put_character (',')
@@ -12157,6 +12317,7 @@ feature {NONE} -- Instruction generation
 			l_cursor_type := l_cursor_type_set.static_type
 			current_iteration_cursor_types.force_last (l_cursor_type.primary_type)
 			current_iteration_components.force_last (an_instruction)
+			current_iteration_component_classes_impl.force_last (current_class_impl)
 			current_iteration_cursors.force_last (current_iteration_cursor_types.count, l_cursor_name.seed)
 				-- Call to `new_cursor'.
 			print_assignment_operand (an_instruction.new_cursor_expression, l_cursor_type_set, l_cursor_name, l_cursor_type)
@@ -16342,6 +16503,7 @@ feature {NONE} -- Expression generation
 			l_cursor_type := l_cursor_type_set.static_type
 			current_iteration_cursor_types.force_last (l_cursor_type.primary_type)
 			current_iteration_components.force_last (an_expression)
+			current_iteration_component_classes_impl.force_last (current_class_impl)
 			current_iteration_cursors.force_last (current_iteration_cursor_types.count, l_cursor_name.seed)
 				-- Call to `new_cursor'.
 			print_assignment_operand (an_expression.new_cursor_expression, l_cursor_type_set, l_cursor_name, l_cursor_type)
@@ -17088,6 +17250,7 @@ feature {NONE} -- Expression generation
 				l_target_type := l_target_type_set.static_type
 				current_object_test_local_types.force_last (l_target_type.primary_type)
 				current_named_object_tests.force_last (l_named_object_test)
+				current_named_object_test_classes_impl.force_last (current_class_impl)
 					-- Note that the following line works even when we have two different object-tests
 					-- form two different inherited pre- or postconditions with the same name seed
 					-- because they cannot have scope overlap.
@@ -22347,6 +22510,17 @@ error_handler.report_warning_message ("ET_C_GENERATOR.print_once_procedure_inlin
 					print_assign_to
 					current_file.put_character ('{')
 					print_escaped_string (l_agent_inline_separate_argument_name.lower_name)
+					current_file.put_character (',')
+					if attached current_class_impl.filename as l_filename then
+						print_escaped_string (l_filename)
+					else
+						current_file.put_character ('%"')
+						current_file.put_character ('%"')
+					end
+					current_file.put_character (',')
+					current_file.put_integer (l_agent_inline_separate_argument_name.position.line)
+					current_file.put_character (',')
+					current_file.put_integer (l_agent_inline_separate_argument_name.position.column)
 					current_file.put_character (',')
 					current_file.put_character ('0')
 					current_file.put_character (',')
@@ -45648,6 +45822,7 @@ feature {NONE} -- Type generation
 			l_sortable_attribute_position_end: INTEGER
 			l_attribute_names: DS_ARRAYED_LIST [ET_FEATURE_NAME]
 			l_attribute_positions: DS_HASH_TABLE [INTEGER, ET_FEATURE_NAME]
+			l_position: ET_POSITION
 		do
 			l_dynamic_types := dynamic_types
 			nb := l_dynamic_types.count
@@ -45913,6 +46088,26 @@ feature {NONE} -- Type generation
 									l_attribute_names.force_last (l_attribute.static_feature.name)
 								end
 							end
+							if debug_mode then
+								if l_comma_needed then
+									print_comma
+								end
+								l_comma_needed := True
+									-- filename.
+								if attached l_attribute.static_feature.implementation_class.filename as l_filename then
+									print_escaped_string (l_filename)
+								else
+									current_file.put_character ('%"')
+									current_file.put_character ('%"')
+								end
+								print_comma
+								l_position := l_attribute.static_feature.name.position
+									-- line.
+								current_file.put_integer (l_position.line)
+								print_comma
+									-- column.
+								current_file.put_integer (l_position.column)
+							end
 								-- type_id.
 							if type_info_attribute_type_id_used then
 								if l_comma_needed then
@@ -46067,6 +46262,25 @@ feature {NONE} -- Type generation
 							print_escaped_string (tokens.item_feature_name.lower_name)
 							l_comma_needed := True
 						end
+						if debug_mode then
+							if l_comma_needed then
+								print_comma
+							end
+							l_comma_needed := True
+								-- filename.
+							if attached l_type.base_class.filename as l_filename then
+								print_escaped_string (l_filename)
+							else
+								current_file.put_character ('%"')
+								current_file.put_character ('%"')
+							end
+							print_comma
+								-- line.
+							current_file.put_character ('1')
+							print_comma
+								-- column.
+							current_file.put_character ('1')
+						end
 							-- type_id.
 						if type_info_attribute_type_id_used then
 							if l_comma_needed then
@@ -46177,6 +46391,25 @@ feature {NONE} -- Type generation
 								print_escaped_string ("item " + j.out)
 								l_comma_needed := True
 							end
+							if debug_mode then
+							if l_comma_needed then
+								print_comma
+							end
+							l_comma_needed := True
+								-- filename.
+							if attached l_type.base_class.filename as l_filename then
+								print_escaped_string (l_filename)
+							else
+								current_file.put_character ('%"')
+								current_file.put_character ('%"')
+							end
+							print_comma
+								-- line.
+							current_file.put_character ('1')
+							print_comma
+								-- column.
+							current_file.put_character ('1')
+						end
 								-- type_id.
 							if type_info_attribute_type_id_used then
 								if l_comma_needed then
@@ -46284,6 +46517,25 @@ feature {NONE} -- Type generation
 						if type_info_attribute_name_used then
 							print_escaped_string ("current")
 							l_comma_needed := True
+						end
+						if debug_mode then
+							if l_comma_needed then
+								print_comma
+							end
+							l_comma_needed := True
+								-- filename.
+							if attached l_type.base_class.filename as l_filename then
+								print_escaped_string (l_filename)
+							else
+								current_file.put_character ('%"')
+								current_file.put_character ('%"')
+							end
+							print_comma
+								-- line.
+							current_file.put_character ('1')
+							print_comma
+								-- column.
+							current_file.put_character ('1')
 						end
 							-- type_id.
 						if type_info_attribute_type_id_used then
@@ -46448,6 +46700,12 @@ feature {NONE} -- Type generation
 					-- name.
 				current_file.put_character ('0')
 			end
+			if debug_mode then
+				current_file.put_character (',')
+				current_file.put_character (' ')
+					-- filename.
+				current_file.put_character ('0')
+			end
 			if type_info_generic_parameters_used then
 				current_file.put_character (',')
 				current_file.put_character (' ')
@@ -46576,6 +46834,17 @@ feature {NONE} -- Type generation
 						-- character will be skipped at runtime (see ge_types.c).
 					l_name := "!" + l_type.base_type.runtime_name_to_text
 					print_escaped_string (l_name)
+				end
+				if debug_mode then
+					current_file.put_character (',')
+					current_file.put_character (' ')
+						-- filename.
+					if attached l_type.base_class.filename as l_filename then
+						print_escaped_string (l_filename)
+					else
+						current_file.put_character ('%"')
+						current_file.put_character ('%"')
+					end
 				end
 				if type_info_generic_parameters_used then
 					current_file.put_character (',')
@@ -51697,7 +51966,11 @@ feature {NONE} -- Object tests
 			-- Mapping between object-test local seeds and their indexes in `current_object_test_local_types'
 
 	current_named_object_tests: DS_ARRAYED_LIST [ET_NAMED_OBJECT_TEST]
-			-- Object-test locals which are used in `current_feature',
+			-- Object-tests which are used in `current_feature',
+			-- using the same indexes as in `current_object_test_local_types'
+
+	current_named_object_test_classes_impl: DS_ARRAYED_LIST [ET_CLASS]
+			-- Classes where object-tests used in `current_feature' are implemented,
 			-- using the same indexes as in `current_object_test_local_types'
 
 	current_object_test_scope: ET_OBJECT_TEST_SCOPE
@@ -51758,11 +52031,12 @@ feature {NONE} -- Iteration cursors
 			-- Mapping between iteration cursor seeds and their indexes in `current_iteration_cursor_types'
 
 	current_iteration_components: DS_ARRAYED_LIST [ET_ITERATION_COMPONENT]
-			-- iteration cursors which are used in `current_feature',
-			-- using the same indexes ass in `current_iteration_cursor_types'
+			-- Iteration components which are used in `current_feature',
+			-- using the same indexes as in `current_iteration_cursor_types'
 
-	iteration_cursor_name: ET_IDENTIFIER
-			-- Iteration cursor name to be used when printing declarations
+	current_iteration_component_classes_impl: DS_ARRAYED_LIST [ET_CLASS]
+			-- Classes where iteration cursors used in `current_feature' are implemented,
+			-- using the same indexes as in `current_iteration_cursor_types'
 
 feature {NONE} -- Inspect instructions/expressions
 
@@ -53522,6 +53796,9 @@ invariant
 	current_named_object_tests_not_void: current_named_object_tests /= Void
 	no_void_current_named_object_test: not current_named_object_tests.has_void
 	current_named_object_tests_count: current_named_object_tests.count = current_object_test_local_types.count
+	current_named_object_test_classes_impl_not_void: current_named_object_test_classes_impl /= Void
+	no_void_current_named_object_test_class_impl: not current_named_object_test_classes_impl.has_void
+	current_named_object_test_classes_impl_count: current_named_object_test_classes_impl.count = current_object_test_local_types.count
 	current_object_test_scope_not_void: current_object_test_scope /= Void
 	object_test_scope_builder_not_void: object_test_scope_builder /= Void
 		-- Iteration cursors.
@@ -53530,8 +53807,10 @@ invariant
 	current_iteration_cursors_not_void: current_iteration_cursors /= Void
 	current_iteration_components_not_void: current_iteration_components /= Void
 	no_void_current_iteration_component: not current_iteration_components.has_void
-	iteration_cursor_name_not_void: iteration_cursor_name /= Void
-	iteration_cursor_name_is_iteration_item: iteration_cursor_name.is_iteration_item
+	current_iteration_components_count: current_iteration_components.count = current_iteration_cursor_types.count
+	current_iteration_component_classes_impl_not_void: current_iteration_component_classes_impl /= Void
+	no_void_current_iteration_component_class_impl: not current_iteration_component_classes_impl.has_void
+	current_iteration_component_classes_impl_count: current_iteration_component_classes_impl.count = current_iteration_cursor_types.count
 		-- SCOOP.
 	current_inline_separate_arguments_not_void: current_inline_separate_arguments /= Void
 		-- Unqualified call expressions.

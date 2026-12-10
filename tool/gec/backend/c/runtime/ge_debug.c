@@ -1015,7 +1015,9 @@ static void GE_unprotected_debug_write_variable(GE_debug_variable* a_variable)
 	uint32_t attribute_count;
 	uint32_t item_count = 0;
 
-	fprintf(GE_debug_out, "{\"name\":\"%s\",\"value\":\"", a_variable->name);
+	fprintf(GE_debug_out, "{\"name\":\"");
+	GE_unprotected_debug_write_escaped_string(a_variable->name);
+	fprintf(GE_debug_out, "\",\"value\":\"");
 	EIF_TYPE_INDEX l_type_id = a_variable->type_id;
 	if (l_type_id == 0 || !(GE_type_infos[l_type_id].flags & GE_TYPE_FLAG_EXPANDED)) {
 		EIF_REFERENCE l_value = *(EIF_REFERENCE*)a_variable->address;
@@ -1105,7 +1107,9 @@ static void GE_unprotected_debug_write_variable(GE_debug_variable* a_variable)
 			} else {
 				fprintf(GE_debug_out, "<0x%" EIF_POINTER_DISPLAY ">", (uintptr_t)l_value);
 			}
-			fprintf(GE_debug_out, "\",\"type\":\"%s\",\"variablesReference\":", l_type_name);
+			fprintf(GE_debug_out, "\",\"type\":\"");
+			GE_unprotected_debug_write_escaped_string(l_type_name);
+			fprintf(GE_debug_out, "\",\"variablesReference\":");
 #ifdef GE_USE_SCOOP
 			/* Extra attribute: SCOOP region. */
 			attribute_count++;
@@ -1122,63 +1126,64 @@ static void GE_unprotected_debug_write_variable(GE_debug_variable* a_variable)
 				if (item_count > 0) {
 					fprintf(GE_debug_out, ",\"indexedVariables\":%u", item_count);
 				}
-				fputc('}', GE_debug_out);
 			} else {
-				fprintf(GE_debug_out, "0}");
+				fputc('0', GE_debug_out);
 			}
 		} else if (l_type_id != 0) {
 			char* l_type_name = (char*)GE_type_infos[l_type_id].name;
 			if (l_type_name[0] == '!') l_type_name++;
-			fprintf(GE_debug_out, "Void\",\"type\":\"%s\",\"variablesReference\":0}", l_type_name);
+			fprintf(GE_debug_out, "Void\",\"type\":\"");
+			GE_unprotected_debug_write_escaped_string(l_type_name);
+			fprintf(GE_debug_out, "\",\"variablesReference\":0");
 		} else {
-			fprintf(GE_debug_out, "Void\",\"variablesReference\":0}");
+			fprintf(GE_debug_out, "Void\",\"variablesReference\":0");
 		}
 	} else if ((GE_type_infos[l_type_id].flags & GE_TYPE_FLAG_BASIC_MASK) == GE_TYPE_FLAG_BOOLEAN) {
 		EIF_BOOLEAN l_value = *(EIF_BOOLEAN*)a_variable->address;
-		fprintf(GE_debug_out, "%s\",\"type\":\"BOOLEAN\",\"variablesReference\":0}", EIF_TEST(l_value)?"True": "False");
+		fprintf(GE_debug_out, "%s\",\"type\":\"BOOLEAN\",\"variablesReference\":0", EIF_TEST(l_value)?"True": "False");
 	} else if ((GE_type_infos[l_type_id].flags & GE_TYPE_FLAG_BASIC_MASK) == GE_TYPE_FLAG_CHARACTER_8) {
 		EIF_CHARACTER_8 l_value = *(EIF_CHARACTER_8*)a_variable->address;
 		fprintf(GE_debug_out, "%u '", (uint32_t)l_value);
 		GE_unprotected_debug_write_printable_character((uint32_t)l_value);
-		fprintf(GE_debug_out, "'\",\"type\":\"CHARACTER_8\",\"variablesReference\":0}");
+		fprintf(GE_debug_out, "'\",\"type\":\"CHARACTER_8\",\"variablesReference\":0");
 	} else if ((GE_type_infos[l_type_id].flags & GE_TYPE_FLAG_BASIC_MASK) == GE_TYPE_FLAG_CHARACTER_32) {
 		EIF_CHARACTER_32 l_value = *(EIF_CHARACTER_32*)a_variable->address;
 		fprintf(GE_debug_out, "%u '", (uint32_t)l_value);
 		GE_unprotected_debug_write_printable_character((uint32_t)l_value);
-		fprintf(GE_debug_out, "'\",\"type\":\"CHARACTER_32\",\"variablesReference\":0}");
+		fprintf(GE_debug_out, "'\",\"type\":\"CHARACTER_32\",\"variablesReference\":0");
 	} else if ((GE_type_infos[l_type_id].flags & GE_TYPE_FLAG_BASIC_MASK) == GE_TYPE_FLAG_INTEGER_8) {
 		EIF_INTEGER_8 l_value = *(EIF_INTEGER_8*)a_variable->address;
-		fprintf(GE_debug_out, "%d\",\"type\":\"INTEGER_8\",\"variablesReference\":0}", l_value);
+		fprintf(GE_debug_out, "%d\",\"type\":\"INTEGER_8\",\"variablesReference\":0", l_value);
 	} else if ((GE_type_infos[l_type_id].flags & GE_TYPE_FLAG_BASIC_MASK) == GE_TYPE_FLAG_INTEGER_16) {
 		EIF_INTEGER_16 l_value = *(EIF_INTEGER_16*)a_variable->address;
-		fprintf(GE_debug_out, "%d\",\"type\":\"INTEGER_16\",\"variablesReference\":0}", l_value);
+		fprintf(GE_debug_out, "%d\",\"type\":\"INTEGER_16\",\"variablesReference\":0", l_value);
 	} else if ((GE_type_infos[l_type_id].flags & GE_TYPE_FLAG_BASIC_MASK) == GE_TYPE_FLAG_INTEGER_32) {
 		EIF_INTEGER_32 l_value = *(EIF_INTEGER_32*)a_variable->address;
-		fprintf(GE_debug_out, "%d\",\"type\":\"INTEGER_32\",\"variablesReference\":0}", l_value);
+		fprintf(GE_debug_out, "%d\",\"type\":\"INTEGER_32\",\"variablesReference\":0", l_value);
 	} else if ((GE_type_infos[l_type_id].flags & GE_TYPE_FLAG_BASIC_MASK) == GE_TYPE_FLAG_INTEGER_64) {
 		EIF_INTEGER_64 l_value = *(EIF_INTEGER_64*)a_variable->address;
-		fprintf(GE_debug_out, "%" PRId64 "\",\"type\":\"INTEGER_64\",\"variablesReference\":0}", l_value);
+		fprintf(GE_debug_out, "%" PRId64 "\",\"type\":\"INTEGER_64\",\"variablesReference\":0", l_value);
 	} else if ((GE_type_infos[l_type_id].flags & GE_TYPE_FLAG_BASIC_MASK) == GE_TYPE_FLAG_NATURAL_8) {
 		EIF_NATURAL_8 l_value = *(EIF_NATURAL_8*)a_variable->address;
-		fprintf(GE_debug_out, "%u\",\"type\":\"NATURAL_8\",\"variablesReference\":0}", l_value);
+		fprintf(GE_debug_out, "%u\",\"type\":\"NATURAL_8\",\"variablesReference\":0", l_value);
 	} else if ((GE_type_infos[l_type_id].flags & GE_TYPE_FLAG_BASIC_MASK) == GE_TYPE_FLAG_NATURAL_16) {
 		EIF_NATURAL_16 l_value = *(EIF_NATURAL_16*)a_variable->address;
-		fprintf(GE_debug_out, "%u\",\"type\":\"NATURAL_16\",\"variablesReference\":0}", l_value);
+		fprintf(GE_debug_out, "%u\",\"type\":\"NATURAL_16\",\"variablesReference\":0", l_value);
 	} else if ((GE_type_infos[l_type_id].flags & GE_TYPE_FLAG_BASIC_MASK) == GE_TYPE_FLAG_NATURAL_32) {
 		EIF_NATURAL_32 l_value = *(EIF_NATURAL_32*)a_variable->address;
-		fprintf(GE_debug_out, "%u\",\"type\":\"NATURAL_32\",\"variablesReference\":0}", l_value);
+		fprintf(GE_debug_out, "%u\",\"type\":\"NATURAL_32\",\"variablesReference\":0", l_value);
 	} else if ((GE_type_infos[l_type_id].flags & GE_TYPE_FLAG_BASIC_MASK) == GE_TYPE_FLAG_NATURAL_64) {
 		EIF_NATURAL_64 l_value = *(EIF_NATURAL_64*)a_variable->address;
-		fprintf(GE_debug_out, "%" PRIu64 "\",\"type\":\"NATURAL_64\",\"variablesReference\":0}", l_value);
+		fprintf(GE_debug_out, "%" PRIu64 "\",\"type\":\"NATURAL_64\",\"variablesReference\":0", l_value);
 	} else if ((GE_type_infos[l_type_id].flags & GE_TYPE_FLAG_BASIC_MASK) == GE_TYPE_FLAG_REAL_32) {
 		EIF_REAL_32 l_value = *(EIF_REAL_32*)a_variable->address;
-		fprintf(GE_debug_out, "%g\",\"type\":\"REAL_32\",\"variablesReference\":0}", l_value);
+		fprintf(GE_debug_out, "%g\",\"type\":\"REAL_32\",\"variablesReference\":0", l_value);
 	} else if ((GE_type_infos[l_type_id].flags & GE_TYPE_FLAG_BASIC_MASK) == GE_TYPE_FLAG_REAL_64) {
 		EIF_REAL_64 l_value = *(EIF_REAL_64*)a_variable->address;
-		fprintf(GE_debug_out, "%.17g\",\"type\":\"REAL_64\",\"variablesReference\":0}", l_value);
+		fprintf(GE_debug_out, "%.17g\",\"type\":\"REAL_64\",\"variablesReference\":0", l_value);
 	} else if ((GE_type_infos[l_type_id].flags & GE_TYPE_FLAG_BASIC_MASK) == GE_TYPE_FLAG_POINTER) {
 		EIF_POINTER l_value = *(EIF_POINTER*)a_variable->address;
-		fprintf(GE_debug_out, "<0x%" EIF_POINTER_DISPLAY ">\",\"type\":\"POINTER\",\"variablesReference\":0}", (uintptr_t)l_value);
+		fprintf(GE_debug_out, "<0x%" EIF_POINTER_DISPLAY ">\",\"type\":\"POINTER\",\"variablesReference\":0", (uintptr_t)l_value);
 	} else {
 		/* User-defined expanded attribute type. */
 		attribute_count = GE_type_infos[l_type_id].attribute_count;
@@ -1187,13 +1192,21 @@ static void GE_unprotected_debug_write_variable(GE_debug_variable* a_variable)
 		if (l_type_name[0] == '!') l_type_name++;
 		/* Type field. */
 		attribute_count++;
-		fprintf(GE_debug_out, "<0x%" EIF_POINTER_DISPLAY ">\",\"type\":\"%s\",\"variablesReference\":", (uintptr_t)l_value, l_type_name);
+		fprintf(GE_debug_out, "<0x%" EIF_POINTER_DISPLAY ">\",\"type\":\"", (uintptr_t)l_value);
+		GE_unprotected_debug_write_escaped_string(l_type_name);
+		fprintf(GE_debug_out, "\",\"variablesReference\":");
 		if (attribute_count > 0) {
-			fprintf(GE_debug_out, "{\"kind\":\"attributes\",\"id\":\"0x%016" EIF_POINTER_DISPLAY "\",\"typeId\":%d},\"namedVariables\":%u}", (uintptr_t)l_value, l_type_id, attribute_count);
+			fprintf(GE_debug_out, "{\"kind\":\"attributes\",\"id\":\"0x%016" EIF_POINTER_DISPLAY "\",\"typeId\":%d},\"namedVariables\":%u", (uintptr_t)l_value, l_type_id, attribute_count);
 		} else {
-			fprintf(GE_debug_out, "0}");
+			fprintf(GE_debug_out, "0");
 		}
 	}
+	if (a_variable->line != 0) {
+		fprintf(GE_debug_out, ",\"declarationLocationReference\":{\"source\":{\"path\":\"");
+		GE_unprotected_debug_write_escaped_string(a_variable->filename);
+		fprintf(GE_debug_out, "\"},\"line\":%u,\"column\":%u}", a_variable->line, a_variable->column);
+	}
+	fputc('}', GE_debug_out);
 }
 
 /*
@@ -1785,7 +1798,15 @@ static void GE_unprotected_debug_write_attribute_variables_body(void* object, EI
 				if (i == l_start_index) {
 					char* l_type_name = (char*)GE_type_infos[l_type_id].name;
 					if (l_type_name[0] == '!') l_type_name++;
-					fprintf(GE_debug_out, "{\"name\":\"Type\",\"value\":\"%s\",\"variablesReference\":0,\"presentationHint\":{\"kind\":\"virtual\"}}", l_type_name);
+					fprintf(GE_debug_out, "{\"name\":\"Type\",\"value\":\"");
+					GE_unprotected_debug_write_escaped_string(l_type_name);
+					fprintf(GE_debug_out, "\",\"variablesReference\":0,\"presentationHint\":{\"kind\":\"virtual\"}");
+					char* l_filename = (char*)GE_type_infos[l_type_id].filename;
+					fprintf(GE_debug_out, ",\"declarationLocationReference\":{\"source\":{\"name\":\"");
+					GE_unprotected_debug_write_escaped_string(l_type_name);
+					fprintf(GE_debug_out, "\",\"path\":\"");
+					GE_unprotected_debug_write_escaped_string(l_filename);
+					fprintf(GE_debug_out, "\"},\"line\":1,\"column\":1}}");
 					l_done = 1;
 				}
 				l_attribute_id--;
@@ -1815,7 +1836,7 @@ static void GE_unprotected_debug_write_attribute_variables_body(void* object, EI
 #endif
 				if (!l_done) {
 					GE_attribute* l_attribute = GE_type_infos[l_type_id].attributes[l_attribute_id];
-					GE_debug_variable l_variable = {(char*)l_attribute->name, 1, GE_decoded_type(l_attribute->type_id).id, (void*)GE_field_address_at(l_attribute->offset, object, l_physical_offset)};
+					GE_debug_variable l_variable = {(char*)l_attribute->name, (char*)l_attribute->filename, l_attribute->line, l_attribute->column, 1, GE_decoded_type(l_attribute->type_id).id, (void*)GE_field_address_at(l_attribute->offset, object, l_physical_offset)};
 					GE_unprotected_debug_write_variable(&l_variable);
 				}
 				nb++;
@@ -1837,54 +1858,54 @@ static void GE_unprotected_debug_write_attribute_variables_body(void* object, EI
 					char l_item_name[100];
 					sprintf(l_item_name, "item %u", i);
 					if (!(l_item_flags & GE_TYPE_FLAG_EXPANDED)) {
-						GE_debug_variable l_temp_variable = {l_item_name, 1, l_item_type_id, (void*)((EIF_REFERENCE*)GE_field_address_at(l_item_offset, object, l_physical_offset) + i)};
+						GE_debug_variable l_temp_variable = {l_item_name, "", 0, 0, 1, l_item_type_id, (void*)((EIF_REFERENCE*)GE_field_address_at(l_item_offset, object, l_physical_offset) + i)};
 						l_variable = l_temp_variable;
 					} else if ((l_item_flags & GE_TYPE_FLAG_BASIC_MASK) == GE_TYPE_FLAG_BOOLEAN) {
-						GE_debug_variable l_temp_variable = {l_item_name, 1, l_item_type_id, (void*)((EIF_BOOLEAN*)GE_field_address_at(l_item_offset, object, l_physical_offset) + i)};
+						GE_debug_variable l_temp_variable = {l_item_name, "", 0, 0, 1, l_item_type_id, (void*)((EIF_BOOLEAN*)GE_field_address_at(l_item_offset, object, l_physical_offset) + i)};
 						l_variable = l_temp_variable;
 					} else if ((l_item_flags & GE_TYPE_FLAG_BASIC_MASK) == GE_TYPE_FLAG_CHARACTER_8) {
-						GE_debug_variable l_temp_variable = {l_item_name, 1, l_item_type_id, (void*)((EIF_CHARACTER_8*)GE_field_address_at(l_item_offset, object, l_physical_offset) + i)};
+						GE_debug_variable l_temp_variable = {l_item_name, "", 0, 0, 1, l_item_type_id, (void*)((EIF_CHARACTER_8*)GE_field_address_at(l_item_offset, object, l_physical_offset) + i)};
 						l_variable = l_temp_variable;
 					} else if ((l_item_flags & GE_TYPE_FLAG_BASIC_MASK) == GE_TYPE_FLAG_CHARACTER_32) {
-						GE_debug_variable l_temp_variable = {l_item_name, 1, l_item_type_id, (void*)((EIF_CHARACTER_32*)GE_field_address_at(l_item_offset, object, l_physical_offset) + i)};
+						GE_debug_variable l_temp_variable = {l_item_name, "", 0, 0, 1, l_item_type_id, (void*)((EIF_CHARACTER_32*)GE_field_address_at(l_item_offset, object, l_physical_offset) + i)};
 						l_variable = l_temp_variable;
 					} else if ((l_item_flags & GE_TYPE_FLAG_BASIC_MASK) == GE_TYPE_FLAG_INTEGER_8) {
-						GE_debug_variable l_temp_variable = {l_item_name, 1, l_item_type_id, (void*)((EIF_INTEGER_8*)GE_field_address_at(l_item_offset, object, l_physical_offset) + i)};
+						GE_debug_variable l_temp_variable = {l_item_name, "", 0, 0, 1, l_item_type_id, (void*)((EIF_INTEGER_8*)GE_field_address_at(l_item_offset, object, l_physical_offset) + i)};
 						l_variable = l_temp_variable;
 					} else if ((l_item_flags & GE_TYPE_FLAG_BASIC_MASK) == GE_TYPE_FLAG_INTEGER_16) {
-						GE_debug_variable l_temp_variable = {l_item_name, 1, l_item_type_id, (void*)((EIF_INTEGER_16*)GE_field_address_at(l_item_offset, object, l_physical_offset) + i)};
+						GE_debug_variable l_temp_variable = {l_item_name, "", 0, 0, 1, l_item_type_id, (void*)((EIF_INTEGER_16*)GE_field_address_at(l_item_offset, object, l_physical_offset) + i)};
 						l_variable = l_temp_variable;
 					} else if ((l_item_flags & GE_TYPE_FLAG_BASIC_MASK) == GE_TYPE_FLAG_INTEGER_32) {
-						GE_debug_variable l_temp_variable = {l_item_name, 1, l_item_type_id, (void*)((EIF_INTEGER_32*)GE_field_address_at(l_item_offset, object, l_physical_offset) + i)};
+						GE_debug_variable l_temp_variable = {l_item_name, "", 0, 0, 1, l_item_type_id, (void*)((EIF_INTEGER_32*)GE_field_address_at(l_item_offset, object, l_physical_offset) + i)};
 						l_variable = l_temp_variable;
 					} else if ((l_item_flags & GE_TYPE_FLAG_BASIC_MASK) == GE_TYPE_FLAG_INTEGER_64) {
-						GE_debug_variable l_temp_variable = {l_item_name, 1, l_item_type_id, (void*)((EIF_INTEGER_64*)GE_field_address_at(l_item_offset, object, l_physical_offset) + i)};
+						GE_debug_variable l_temp_variable = {l_item_name, "", 0, 0, 1, l_item_type_id, (void*)((EIF_INTEGER_64*)GE_field_address_at(l_item_offset, object, l_physical_offset) + i)};
 						l_variable = l_temp_variable;
 					} else if ((l_item_flags & GE_TYPE_FLAG_BASIC_MASK) == GE_TYPE_FLAG_NATURAL_8) {
-						GE_debug_variable l_temp_variable = {l_item_name, 1, l_item_type_id, (void*)((EIF_NATURAL_8*)GE_field_address_at(l_item_offset, object, l_physical_offset) + i)};
+						GE_debug_variable l_temp_variable = {l_item_name, "", 0, 0, 1, l_item_type_id, (void*)((EIF_NATURAL_8*)GE_field_address_at(l_item_offset, object, l_physical_offset) + i)};
 						l_variable = l_temp_variable;
 					} else if ((l_item_flags & GE_TYPE_FLAG_BASIC_MASK) == GE_TYPE_FLAG_NATURAL_16) {
-						GE_debug_variable l_temp_variable = {l_item_name, 1, l_item_type_id, (void*)((EIF_NATURAL_16*)GE_field_address_at(l_item_offset, object, l_physical_offset) + i)};
+						GE_debug_variable l_temp_variable = {l_item_name, "", 0, 0, 1, l_item_type_id, (void*)((EIF_NATURAL_16*)GE_field_address_at(l_item_offset, object, l_physical_offset) + i)};
 						l_variable = l_temp_variable;
 					} else if ((l_item_flags & GE_TYPE_FLAG_BASIC_MASK) == GE_TYPE_FLAG_NATURAL_32) {
-						GE_debug_variable l_temp_variable = {l_item_name, 1, l_item_type_id, (void*)((EIF_NATURAL_32*)GE_field_address_at(l_item_offset, object, l_physical_offset) + i)};
+						GE_debug_variable l_temp_variable = {l_item_name, "", 0, 0, 1, l_item_type_id, (void*)((EIF_NATURAL_32*)GE_field_address_at(l_item_offset, object, l_physical_offset) + i)};
 						l_variable = l_temp_variable;
 					} else if ((l_item_flags & GE_TYPE_FLAG_BASIC_MASK) == GE_TYPE_FLAG_NATURAL_64) {
-						GE_debug_variable l_temp_variable = {l_item_name, 1, l_item_type_id, (void*)((EIF_NATURAL_64*)GE_field_address_at(l_item_offset, object, l_physical_offset) + i)};
+						GE_debug_variable l_temp_variable = {l_item_name, "", 0, 0, 1, l_item_type_id, (void*)((EIF_NATURAL_64*)GE_field_address_at(l_item_offset, object, l_physical_offset) + i)};
 						l_variable = l_temp_variable;
 					} else if ((l_item_flags & GE_TYPE_FLAG_BASIC_MASK) == GE_TYPE_FLAG_REAL_32) {
-						GE_debug_variable l_temp_variable = {l_item_name, 1, l_item_type_id, (void*)((EIF_REAL_32*)GE_field_address_at(l_item_offset, object, l_physical_offset) + i)};
+						GE_debug_variable l_temp_variable = {l_item_name, "", 0, 0, 1, l_item_type_id, (void*)((EIF_REAL_32*)GE_field_address_at(l_item_offset, object, l_physical_offset) + i)};
 						l_variable = l_temp_variable;
 					} else if ((l_item_flags & GE_TYPE_FLAG_BASIC_MASK) == GE_TYPE_FLAG_REAL_64) {
-						GE_debug_variable l_temp_variable = {l_item_name, 1, l_item_type_id, (void*)((EIF_REAL_64*)GE_field_address_at(l_item_offset, object, l_physical_offset) + i)};
+						GE_debug_variable l_temp_variable = {l_item_name, "", 0, 0, 1, l_item_type_id, (void*)((EIF_REAL_64*)GE_field_address_at(l_item_offset, object, l_physical_offset) + i)};
 						l_variable = l_temp_variable;
 					} else if ((l_item_flags & GE_TYPE_FLAG_BASIC_MASK) == GE_TYPE_FLAG_POINTER) {
-						GE_debug_variable l_temp_variable = {l_item_name, 1, l_item_type_id, (void*)((EIF_POINTER*)GE_field_address_at(l_item_offset, object, l_physical_offset) + i)};
+						GE_debug_variable l_temp_variable = {l_item_name, "", 0, 0, 1, l_item_type_id, (void*)((EIF_POINTER*)GE_field_address_at(l_item_offset, object, l_physical_offset) + i)};
 						l_variable = l_temp_variable;
 					} else {
 						/* User-defined expanded item type. */
 						uint32_t l_item_size = l_item_attribute->size;
-						GE_debug_variable l_temp_variable = {l_item_name, 1, l_item_type_id, (void*)GE_field_address_at(l_item_offset + i * l_item_size, object, l_physical_offset)};
+						GE_debug_variable l_temp_variable = {l_item_name, "", 0, 0, 1, l_item_type_id, (void*)GE_field_address_at(l_item_offset + i * l_item_size, object, l_physical_offset)};
 						l_variable = l_temp_variable;
 					}
 					if (nb > 0) {

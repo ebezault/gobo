@@ -14,6 +14,9 @@
 * Improved the way string objects are shown in the debugger.
 * Show non-basic object type as a field (and not just as a
   tooltip) in the debugger.
+* Allow to jump to the declaration in the Eiffel code of a
+  variable shown in the debugger (using `Ctrl-click` on its
+  value).
 
 ## Version 26.11.30 - 30 November 2026
 
