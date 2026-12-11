@@ -8398,6 +8398,17 @@ error_handler.report_warning_message ("**** language not recognized: " + l_langu
 				current_file.put_character (' ')
 				current_file.put_character ('1')
 				print_semicolon_newline
+				if debug_mode then
+					print_set_exception_trace_location
+					print_indentation
+					current_file.put_string (c_ge_debug_reset_variables_in_scope)
+					current_file.put_character ('(')
+					current_file.put_string (c_ac)
+					print_comma
+					current_file.put_string (c_tc_address)
+					current_file.put_character (')')
+					print_semicolon_newline
+				end
 				if l_rescue /= Void then
 					has_rescue := True
 					if debug_mode then
@@ -9733,7 +9744,7 @@ error_handler.report_warning_message ("**** language not recognized: " + l_langu
 						print_assertions (l_invariants, c_ge_ex_cinv)
 						if debug_mode then
 							print_position_reached (l_invariants.implementation_class.end_keyword.position)
-							print_unset_object_test_locals_in_scope (l_old_object_test_scope)
+							print_reset_object_test_locals_in_scope (l_old_object_test_scope)
 							current_object_test_scope.keep_object_tests (l_old_object_test_scope)
 						end
 						current_invariants := l_old_invariants
@@ -10658,7 +10669,7 @@ feature {NONE} -- Instruction generation
 				print_compound (l_then_compound)
 				if debug_mode then
 					print_position_reached (an_instruction.end_keyword.position)
-					print_unset_object_test_locals_in_scope (l_old_object_test_scope)
+					print_reset_object_test_locals_in_scope (l_old_object_test_scope)
 					current_object_test_scope.keep_object_tests (l_old_object_test_scope)
 				end
 			elseif l_check_enabled then
@@ -10666,7 +10677,7 @@ feature {NONE} -- Instruction generation
 				print_assertions (an_instruction, c_ge_ex_check)
 				if debug_mode then
 					print_position_reached (an_instruction.end_keyword.position)
-					print_unset_object_test_locals_in_scope (l_old_object_test_scope)
+					print_reset_object_test_locals_in_scope (l_old_object_test_scope)
 					current_object_test_scope.keep_object_tests (l_old_object_test_scope)
 				end
 				print_after_assertions
@@ -10864,7 +10875,7 @@ feature {NONE} -- Instruction generation
 					end
 					if debug_mode then
 						print_position_reached (l_elseif.position)
-						print_unset_object_test_locals_in_scope (l_old_elseif_object_test_scope)
+						print_reset_object_test_locals_in_scope (l_old_elseif_object_test_scope)
 						current_object_test_scope.keep_object_tests (l_old_object_test_scope)
 					end
 					dedent
@@ -10911,7 +10922,7 @@ feature {NONE} -- Instruction generation
 			if attached an_instruction.else_compound as l_else_compound then
 				if debug_mode then
 					print_position_reached (l_else_compound.keyword.position)
-					print_unset_object_test_locals_in_scope (l_old_elseif_object_test_scope)
+					print_reset_object_test_locals_in_scope (l_old_elseif_object_test_scope)
 					current_object_test_scope.keep_object_tests (l_old_object_test_scope)
 				end
 				dedent
@@ -10936,14 +10947,14 @@ feature {NONE} -- Instruction generation
 			end
 			if debug_mode then
 				print_position_reached (an_instruction.end_keyword.position)
-				print_unset_object_test_locals_in_scope (l_old_elseif_object_test_scope)
+				print_reset_object_test_locals_in_scope (l_old_elseif_object_test_scope)
 				current_object_test_scope.keep_object_tests (l_old_object_test_scope)
 			end
 			if attached an_instruction.elseif_parts as l_elseif_parts then
 				from i := nb until i < 1 loop
 					if debug_mode then
 						object_test_scope_builder.build_negated_scope (l_elseif_parts.item (i).expression, current_object_test_scope, current_class_impl)
-						print_unset_object_test_locals_in_scope (l_old_object_test_scope)
+						print_reset_object_test_locals_in_scope (l_old_object_test_scope)
 						current_object_test_scope.keep_object_tests (l_old_object_test_scope)
 					end
 					dedent
@@ -10955,7 +10966,7 @@ feature {NONE} -- Instruction generation
 			end
 			if debug_mode then
 				object_test_scope_builder.build_negated_scope (an_instruction.expression, current_object_test_scope, current_class_impl)
-				print_unset_object_test_locals_in_scope (l_old_object_test_scope)
+				print_reset_object_test_locals_in_scope (l_old_object_test_scope)
 				current_object_test_scope.keep_object_tests (l_old_object_test_scope)
 			end
 			dedent
@@ -12415,7 +12426,7 @@ feature {NONE} -- Instruction generation
 			current_file.put_new_line
 			indent
 			if debug_mode then
-				print_unset_object_test_locals_in_scope (l_old_object_test_scope)
+				print_reset_object_test_locals_in_scope (l_old_object_test_scope)
 			end
 			print_indentation
 			current_file.put_string (c_break)
@@ -12438,7 +12449,7 @@ feature {NONE} -- Instruction generation
 				elseif attached an_instruction.end_marker as l_end_marker then
 					print_position_reached (l_end_marker.position)
 				end
-				print_unset_object_test_locals_in_scope (l_old_object_test_scope)
+				print_reset_object_test_locals_in_scope (l_old_object_test_scope)
 				current_object_test_scope.keep_object_tests (l_old_object_test_scope)
 			end
 			print_instruction (an_instruction.cursor_forth_instruction)
@@ -12542,7 +12553,7 @@ feature {NONE} -- Instruction generation
 			current_file.put_new_line
 			indent
 			if debug_mode then
-				print_unset_object_test_locals_in_scope (l_old_object_test_scope)
+				print_reset_object_test_locals_in_scope (l_old_object_test_scope)
 			end
 			print_indentation
 			current_file.put_string (c_break)
@@ -12560,7 +12571,7 @@ feature {NONE} -- Instruction generation
 				else
 					print_position_reached (an_instruction.end_keyword.position)
 				end
-				print_unset_object_test_locals_in_scope (l_old_object_test_scope)
+				print_reset_object_test_locals_in_scope (l_old_object_test_scope)
 				current_object_test_scope.keep_object_tests (l_old_object_test_scope)
 			end
 			dedent
@@ -15789,7 +15800,7 @@ feature {NONE} -- Expression generation
 					l_elseif := l_elseif_parts.item (i)
 					if debug_mode then
 						print_position_reached (l_elseif.position)
-						print_unset_object_test_locals_in_scope (l_old_elseif_object_test_scope)
+						print_reset_object_test_locals_in_scope (l_old_elseif_object_test_scope)
 						current_object_test_scope.keep_object_tests (l_old_object_test_scope)
 					end
 					dedent
@@ -15844,7 +15855,7 @@ feature {NONE} -- Expression generation
 			end
 			if debug_mode then
 				print_position_reached (a_expression.else_keyword.position)
-				print_unset_object_test_locals_in_scope (l_old_elseif_object_test_scope)
+				print_reset_object_test_locals_in_scope (l_old_elseif_object_test_scope)
 				current_object_test_scope.keep_object_tests (l_old_object_test_scope)
 			end
 			dedent
@@ -15879,14 +15890,14 @@ feature {NONE} -- Expression generation
 			call_operands.wipe_out
 			if debug_mode then
 				print_position_reached (a_expression.end_keyword.position)
-				print_unset_object_test_locals_in_scope (l_old_elseif_object_test_scope)
+				print_reset_object_test_locals_in_scope (l_old_elseif_object_test_scope)
 				current_object_test_scope.keep_object_tests (l_old_object_test_scope)
 			end
 			if attached a_expression.elseif_parts as l_elseif_parts then
 				from i := nb until i < 1 loop
 					if debug_mode then
 						object_test_scope_builder.build_negated_scope (l_elseif_parts.item (i).conditional_expression, current_object_test_scope, current_class_impl)
-						print_unset_object_test_locals_in_scope (l_old_object_test_scope)
+						print_reset_object_test_locals_in_scope (l_old_object_test_scope)
 						current_object_test_scope.keep_object_tests (l_old_object_test_scope)
 					end
 					dedent
@@ -15898,7 +15909,7 @@ feature {NONE} -- Expression generation
 			end
 			if debug_mode then
 				object_test_scope_builder.build_negated_scope (a_expression.conditional_expression, current_object_test_scope, current_class_impl)
-				print_unset_object_test_locals_in_scope (l_old_object_test_scope)
+				print_reset_object_test_locals_in_scope (l_old_object_test_scope)
 				current_object_test_scope.keep_object_tests (l_old_object_test_scope)
 			end
 			dedent
@@ -16071,7 +16082,7 @@ feature {NONE} -- Expression generation
 					end
 				end
 				if debug_mode and l_is_semistrict then
-					print_unset_object_test_locals_in_scope (l_old_object_test_scope)
+					print_reset_object_test_locals_in_scope (l_old_object_test_scope)
 					current_object_test_scope.keep_object_tests (l_old_object_test_scope)
 				end
 				dedent
@@ -16620,7 +16631,7 @@ feature {NONE} -- Expression generation
 			call_operands.wipe_out
 			indent
 			if debug_mode then
-				print_unset_object_test_locals_in_scope (l_old_object_test_scope)
+				print_reset_object_test_locals_in_scope (l_old_object_test_scope)
 			end
 			print_indentation
 			current_file.put_string (c_break)
@@ -16645,7 +16656,7 @@ feature {NONE} -- Expression generation
 				elseif attached an_expression.end_marker as l_end_marker then
 					print_position_reached (l_end_marker.position)
 				end
-				print_unset_object_test_locals_in_scope (l_old_object_test_scope)
+				print_reset_object_test_locals_in_scope (l_old_object_test_scope)
 				current_object_test_scope.keep_object_tests (l_old_object_test_scope)
 			end
 			if call_operands.first /= l_temp then
@@ -43325,15 +43336,7 @@ feature {NONE} -- Assertion generation
 											end
 										else
 											if debug_mode then
-												if attached {ET_INTERNAL_FEATURE_CLOSURE} current_closure_impl.implementation_closure as l_closure then
-													if attached l_closure.locals as l_locals then
-														print_position_reached (l_locals.position)
-													elseif attached l_closure.compound as l_compound then
-														print_position_reached (l_compound.position)
-													end
-												elseif attached {ET_EXTERNAL_ROUTINE_CLOSURE} current_closure_impl.implementation_closure as l_closure then
-													print_position_reached (l_closure.language.position)
-												end
+												print_reset_object_test_locals_in_scope (l_old_object_test_scope)
 											end
 											print_indentation
 											current_file.put_string (c_goto)
@@ -43385,7 +43388,7 @@ feature {NONE} -- Assertion generation
 								elseif attached {ET_EXTERNAL_ROUTINE_CLOSURE} current_closure_impl.implementation_closure as l_closure then
 									print_position_reached (l_closure.language.position)
 								end
-								print_unset_object_test_locals_in_scope (l_old_object_test_scope)
+								print_reset_object_test_locals_in_scope (l_old_object_test_scope)
 								current_object_test_scope.keep_object_tests (l_old_object_test_scope)
 							end
 							if
@@ -43414,9 +43417,11 @@ feature {NONE} -- Assertion generation
 						current_file.put_character (':')
 						current_file.put_new_line
 					end
-					if debug_mode and l_inherited then
+					if debug_mode then
 						print_set_exception_trace_location
-						reset_last_non_empty_line (l_old_last_non_empty_line)
+						if l_inherited then
+							reset_last_non_empty_line (l_old_last_non_empty_line)
+						end
 					end
 					if a_correctness_enabled then
 						print_after_assertions
@@ -43511,7 +43516,7 @@ feature {NONE} -- Assertion generation
 							elseif attached {ET_ROUTINE_CLOSURE} current_closure_impl.implementation_closure as l_closure then
 								print_position_reached (l_closure.end_keyword.position)
 							end
-							print_unset_object_test_locals_in_scope (l_old_object_test_scope)
+							print_reset_object_test_locals_in_scope (l_old_object_test_scope)
 							current_object_test_scope.keep_object_tests (l_old_object_test_scope)
 						end
 						current_postconditions := l_old_postconditions
@@ -43539,7 +43544,7 @@ feature {NONE} -- Assertion generation
 					elseif attached {ET_ROUTINE_CLOSURE} current_closure_impl.implementation_closure as l_closure then
 						print_position_reached (l_closure.end_keyword.position)
 					end
-					print_unset_object_test_locals_in_scope (l_old_object_test_scope)
+					print_reset_object_test_locals_in_scope (l_old_object_test_scope)
 					current_object_test_scope.keep_object_tests (l_old_object_test_scope)
 				end
 				current_postconditions := l_old_postconditions
@@ -43732,7 +43737,7 @@ feature {NONE} -- Assertion generation
 				end	
 				print_assertions (l_invariant_part, c_ge_ex_linv)
 				if debug_mode then
-					print_unset_object_test_locals_in_scope (l_old_object_test_scope)
+					print_reset_object_test_locals_in_scope (l_old_object_test_scope)
 					current_object_test_scope.keep_object_tests (l_old_object_test_scope)
 					if
 						a_repetition_component.has_old_variant_syntax and then
@@ -52001,7 +52006,7 @@ feature {NONE} -- Object tests
 			end
 		end
 
-	print_unset_object_test_locals_in_scope (a_old_object_test_scope: INTEGER)
+	print_reset_object_test_locals_in_scope (a_old_object_test_scope: INTEGER)
 			-- Print to `current_file' code to indicate that the locals of
 			-- object tests in `current_object_test_scope` above
 			-- `a_old_object_test_scope` are outside their scope.
@@ -53249,6 +53254,7 @@ feature {NONE} -- Constants
 	c_ge_debug_breakpoint_count: STRING = "GE_debug_breakpoint_count"
 	c_ge_debug_breakpoints: STRING = "GE_debug_breakpoints"
 	c_ge_debug_mode: STRING = "GE_DEBUG_MODE"
+	c_ge_debug_reset_variables_in_scope: STRING = "GE_debug_reset_variables_in_scope"
 	c_ge_debug_set_blocking: STRING = "GE_debug_set_blocking"
 	c_ge_debug_set_call_location: STRING = "GE_debug_set_call_location"
 	c_ge_debug_set_call_position: STRING = "GE_debug_set_call_position"

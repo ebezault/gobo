@@ -74,6 +74,12 @@ extern void GE_debug_set_call_position(GE_context* a_thread, GE_call* call, uint
 /* Set class_name/filename of `call`. */
 extern void GE_debug_set_call_location(GE_context* a_thread, GE_call* call, const char* class_name, const char* filename);
 
+/*
+ * Indicate that all object-test locals, iteration cursors and
+ * inline separate arguments are now outside of their scope.
+ */
+extern void GE_debug_reset_variables_in_scope(GE_context* a_thread, GE_call* call);
+
 #ifdef __cplusplus
 }
 #endif

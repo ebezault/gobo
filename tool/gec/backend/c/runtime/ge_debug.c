@@ -3306,6 +3306,42 @@ void GE_debug_set_call_location(GE_context* a_thread, GE_call* call, const char*
 	GE_mutex_unlock((EIF_POINTER)a_thread->debug_mutex);
 }
 
+/*
+ * Indicate that all object-test locals, iteration cursors and
+ * inline separate arguments are now outside of their scope.
+ * 
+ * Called by the thread associated with `a_thread`.
+ * Thread-safe.
+ * Protected by:
+ * - Mutex of `a_thread`.
+ */
+void GE_debug_reset_variables_in_scope(GE_context* a_thread, GE_call* call)
+{
+	uint32_t i;
+	uint32_t l_count;
+
+	GE_mutex_lock((EIF_POINTER)a_thread->debug_mutex);
+	l_count = call->object_test_local_count;
+	if (l_count > 0) {
+		for (i = 0; i < l_count; i++) {
+			call->object_test_locals[i]->in_scope = 0;
+		}
+	}
+	l_count = call->iteration_cursor_count;
+	if (l_count > 0) {
+		for (i = 0; i < l_count; i++) {
+			call->iteration_cursors[i]->in_scope = 0;
+		}
+	}
+	l_count = call->inline_separate_argument_count;
+	if (l_count > 0) {
+		for (i = 0; i < l_count; i++) {
+			call->inline_separate_arguments[i]->in_scope = 0;
+		}
+	}
+	GE_mutex_unlock((EIF_POINTER)a_thread->debug_mutex);
+}
+
 #ifdef __cplusplus
 }
 #endif
