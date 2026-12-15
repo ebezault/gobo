@@ -71,6 +71,8 @@ typedef volatile struct {
  * Struct for separate calls.
  *
  * - `caller` is the region of the caller of the call.
+ *   Needed only for synchronous Eiffel calls. Otherwise it is kept NULL so that
+ *   it can be garbage collected by the GC if needed.
  * 
  * - `is_synchronous` indicates whether the caller has to wait for the call to be
  *   executed. It can be because the region of the callee is passive, or if the call
@@ -94,11 +96,24 @@ struct GE_scoop_call_struct {
 	GE_scoop_synchronization* volatile synchronization;
 	void (*volatile execute)(GE_context*, GE_scoop_session*, GE_scoop_call*);
 	GE_scoop_call* volatile next;
+#ifdef GE_DEBUG_MODE
+	const char* volatile callee_class_name;
+	const char* volatile callee_feature_name;
+	const char* volatile caller_class_name;
+	const char* volatile caller_feature_name;
+	const char* volatile caller_filename;
+	uint32_t volatile caller_line;
+	uint32_t volatile caller_column;
+#endif
 };
 
 /*
  * Struct for separate sessions (i.e. separate call queues).
  *
+ * - `caller` is the region from where the calls are done.
+ *   Only in debug mode: we don't want to prevent the caller region to be garbage
+ *   collected when there are still pending SCOOP sessions that it created.
+ * 
  * - `callee` is the region of the targets of the calls.
  * 
  * - `is_synchronized` indicates whether `callee' synchronously triggered directly (=1)
@@ -151,6 +166,9 @@ struct GE_scoop_call_struct {
  *   is being executed. It is protected by `mutex`.
  */
 struct GE_scoop_session_struct {
+#ifdef GE_DEBUG_MODE
+	GE_scoop_region* volatile caller;
+#endif
 	GE_scoop_region* volatile callee;
 	uint32_t volatile is_synchronized;
 	uint32_t volatile is_open;
@@ -166,6 +184,14 @@ struct GE_scoop_session_struct {
 	GE_scoop_call* volatile last_call;
 	EIF_MUTEX_TYPE* volatile mutex;
 	EIF_COND_TYPE* volatile condition_variable;
+#ifdef GE_DEBUG_MODE
+	const char* volatile variable_name;
+	const char* volatile class_name;
+	const char* volatile feature_name;
+	const char* volatile filename;
+	uint32_t volatile line;
+	uint32_t volatile column;
+#endif
 };
 
 /*
@@ -249,6 +275,13 @@ struct GE_scoop_region_struct {
 	EIF_COND_TYPE* volatile condition_variable;
 	EIF_MUTEX_TYPE* volatile precondition_mutex;
 	EIF_COND_TYPE* volatile precondition_condition_variable;
+#ifdef GE_DEBUG_MODE
+	const char* volatile class_name;
+	const char* volatile feature_name;
+	const char* volatile filename;
+	uint32_t volatile line;
+	uint32_t volatile column;
+#endif
 };
 
 /* Struct for SCOOP waiting precondition. */
@@ -256,6 +289,11 @@ struct GE_scoop_precondition_struct {
 	GE_scoop_region* volatile caller; /* Region of the caller of the precondition. */
 	GE_scoop_precondition* volatile next; /* Protected by `mutex' of enclosing region. */
 };
+
+/* 
+ * Mutex to atomically deal with multiple SCOOP sessions.
+ */
+extern EIF_MUTEX_TYPE* GE_scoop_multisessions_mutex;
 
 /* 
  * Increment number SCOOP sessions.
@@ -296,7 +334,11 @@ extern GE_scoop_region* GE_new_scoop_region(GE_context* a_context, char a_is_pas
  * Protected by:
  * - `mutex` of the returned session to update its `is_open`.
  */
+#ifdef GE_DEBUG_MODE
+extern GE_scoop_session* GE_scoop_session_open(GE_scoop_region* a_caller, GE_scoop_region* a_callee, GE_scoop_session* a_sibling, GE_debug_variable* a_variable);
+#else
 extern GE_scoop_session* GE_scoop_session_open(GE_scoop_region* a_caller, GE_scoop_region* a_callee, GE_scoop_session* a_sibling);
+#endif
 
 /* 
  * Exit from SCOOP session `a_session' at the end of a feature with arguments of separate type
@@ -344,7 +386,11 @@ extern void GE_scoop_session_add_call(GE_scoop_session* a_session, GE_scoop_call
  * 
  * Thread-safe.
  */
+#ifdef GE_DEBUG_MODE
+extern void GE_scoop_session_add_sync_call(GE_scoop_region* a_caller, GE_scoop_session* a_session, const char* a_class_name, const char* a_feature_name);
+#else
 extern void GE_scoop_session_add_sync_call(GE_scoop_region* a_caller, GE_scoop_session* a_session);
+#endif
 
 /* 
  * Add a SCOOP call to `a_session' to indicate that `a_session` is running.

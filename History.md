@@ -10,6 +10,13 @@
 * Added command-line option `-fms-extensions` when compiling
   generated C code with clang on Windows. This is supposed to
   be beneficial when compiling the code of the Boehm GC.
+* Show information about SCOOP regions in the debugger.
+* Improved the way string objects are shown in the debugger.
+* Show non-basic object type as a field (and not just as a
+  tooltip) in the debugger.
+* Allow to jump to the declaration in the Eiffel code of a
+  variable shown in the debugger (using `Ctrl-click` on its
+  value).
 
 ## Version 26.11.30 - 30 November 2026
 
