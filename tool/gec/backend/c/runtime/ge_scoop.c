@@ -35,6 +35,10 @@
 #endif
 #endif
 
+#ifdef GE_USE_BOEHM_GC
+#include <gc_mark.h>
+#endif
+
 #ifdef __cplusplus
 extern "C" {
 #endif
@@ -1711,6 +1715,12 @@ void GE_scoop_processor_run(GE_context* a_context)
 				GE_mutex_unlock(l_mutex);
 				break;
 			} else {
+#ifdef GE_USE_BOEHM_GC
+				/* Make sure that the clear the stack to remove any unused reference
+				 * to the current SCOOP region object, so that it can be garbage 
+				 * collected if it does not contain any Eiffel objects anymore. */
+				GC_clear_stack(NULL);
+#endif
 #ifdef GE_DEBUG_MODE
 				uint8_t is_blocking = a_context->is_blocking;
 				if (!is_blocking) {

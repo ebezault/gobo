@@ -165,6 +165,13 @@ int main(int dummy_arg1, char** dummy_argv)
 		free(argv[0]);
 	}
 	free(argv);
+#ifdef GE_USE_BOEHM_GC
+	/* Try to call `dispose` all on objects. */
+	GC_gcollect();
+	while (GC_invoke_finalizers() > 0) {
+		GC_gcollect();
+	}
+#endif
 	return code;
 }
 
@@ -183,12 +190,22 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine
 
 int main(int argc, char** argv)
 {
+	int code;
+
 	GE_init_signal();
 	GE_init_gc();
 #ifdef GE_USE_THREADS
 	GE_init_ignored_signals_mutex();
 #endif
-	return GE_main(argc, argv);
+	code = GE_main(argc, argv);
+#ifdef GE_USE_BOEHM_GC
+	/* Try to call `dispose` all on objects. */
+	GC_gcollect();
+	while (GC_invoke_finalizers() > 0) {
+		GC_gcollect();
+	}
+#endif
+	return code;
 }
 
 #endif
