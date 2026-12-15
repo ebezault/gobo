@@ -17,6 +17,11 @@
 * Allow to jump to the declaration in the Eiffel code of a
   variable shown in the debugger (using `Ctrl-click` on its
   value).
+* Made sure that objects get collected (and their `dispose`
+  routine called if any) by the Boehm GC at the end of execution
+  of Eiffel systems.
+* Increased the chances for SCOOP regions to be garbage collected
+  by the Boehm GC when they contain no Eiffel objects anymore.
 
 ## Version 26.11.30 - 30 November 2026
 

@@ -265,6 +265,10 @@ void plsc(void)
 {
 #ifdef GE_USE_BOEHM_GC
 	GC_gcollect();
+	/* Try to call `dispose` all on objects. */
+	while (GC_invoke_finalizers() > 0) {
+		GC_gcollect();
+	}
 #endif
 }
 
