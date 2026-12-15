@@ -22736,8 +22736,56 @@ error_handler.report_warning_message ("ET_C_GENERATOR.print_once_procedure_inlin
 			l_result: detachable ET_RESULT
 			l_result_type_set: ET_DYNAMIC_TYPE_SET
 			l_result_type: detachable ET_DYNAMIC_PRIMARY_TYPE
+			i, nb: INTEGER
+			l_name: ET_IDENTIFIER
+			l_argument_type_set: ET_DYNAMIC_TYPE_SET
+			l_argument_type: ET_DYNAMIC_PRIMARY_TYPE
+			old_file: KI_TEXT_OUTPUT_STREAM
 		do
--- TODO: handle case of once-routines
+	-- TODO: handle case of once-routines
+			if debug_mode then
+				old_file := current_file
+				current_file := current_function_header_buffer
+				if attached an_agent.formal_arguments as l_arguments then
+					nb := l_arguments.count
+					from i := 1 until i > nb loop
+						l_name := l_arguments.formal_argument (i).name
+						l_argument_type_set := dynamic_type_set (l_name)
+						l_argument_type := l_argument_type_set.static_type.primary_type
+						print_indentation
+						current_file.put_string (c_ge_debug_variable)
+						current_file.put_character (' ')
+						current_file.put_character ('d')
+						print_argument_name (l_name, current_file)
+						print_assign_to
+						current_file.put_character ('{')
+						print_escaped_string (l_name.lower_name)
+						current_file.put_character (',')
+						if attached current_class_impl.filename as l_filename then
+							print_escaped_string (l_filename)
+						else
+							current_file.put_character ('%"')
+							current_file.put_character ('%"')
+						end
+						current_file.put_character (',')
+						current_file.put_integer (l_name.position.line)
+						current_file.put_character (',')
+						current_file.put_integer (l_name.position.column)
+						current_file.put_character (',')
+						current_file.put_character ('1')
+						current_file.put_character (',')
+						current_file.put_integer (l_argument_type.id)
+						current_file.put_character (',')
+						current_file.put_string ("(void* volatile)")
+						current_file.put_character ('&')
+						print_expression (l_name)
+						current_file.put_character ('}')
+						print_semicolon_newline
+						i := i + 1
+					end
+				end
+				current_file := old_file
+			end
 			print_agent_trace_message_call (an_agent, True)
 			l_result := an_agent.implicit_result
 			if l_result /= Void then
@@ -24846,6 +24894,7 @@ feature {NONE} -- SCOOP
 			l_once_creation_static_procedure: detachable ET_ONCE_PROCEDURE
 			l_once_kind: INTEGER
 			l_once_index: INTEGER
+			l_base_class: ET_CLASS
 			l_old_current_type: like current_type
 			l_old_current_feature: like current_feature
 			l_old_max_nested_inlining_count: INTEGER
@@ -25159,6 +25208,10 @@ feature {NONE} -- SCOOP
 					current_file.put_string (c_sr1)
 					print_comma
 					current_file.put_character ('0')
+					if debug_mode then
+						print_comma
+						current_file.put_character ('0')
+					end
 					current_file.put_character (')')
 					print_semicolon_newline
 						-- Make sure that this session is executed first by
@@ -25369,6 +25422,23 @@ feature {NONE} -- SCOOP
 					current_file.put_string (c_sr)
 					print_comma
 					current_file.put_string (c_se)
+					if debug_mode then
+						l_base_class := l_target_type.base_class
+						print_comma
+						print_escaped_string (l_base_class.upper_name)
+						print_comma
+						if a_separate_call.name.is_tuple_label then
+							print_escaped_string (a_separate_call.name.lower_name)
+						elseif attached l_base_class.seeded_feature (a_separate_call.name.seed) as l_feature then
+							print_escaped_string (l_feature.lower_name)
+						else
+								-- Internal error: there should be a feature with the seed.
+								-- It has been computed in ET_FEATURE_CHECKER or else an
+								-- error should have already been reported.
+							set_fatal_error
+							error_handler.report_giaac_error (generator, "print_separate_call_declaration", 2, "feature not found.")
+						end
+					end
 					current_file.put_character (')')
 					print_semicolon_newline
 					dedent
@@ -26004,6 +26074,7 @@ feature {NONE} -- SCOOP
 			l_operand: ET_IDENTIFIER
 			nb_operands: INTEGER
 			old_file: KI_TEXT_OUTPUT_STREAM
+			l_base_class: ET_CLASS
 		do
 			old_file := current_file
 			current_file := current_function_header_buffer
@@ -26199,6 +26270,33 @@ feature {NONE} -- SCOOP
 				print_semicolon_newline
 				j := j + 1
 			end
+			if debug_mode then
+				l_base_class := dynamic_type_set (a_separate_call.target).static_type.primary_type.base_class
+				print_indentation
+				current_file.put_string (c_sc)
+				current_file.put_string (c_arrow)
+				current_file.put_string (c_callee_class_name)
+				print_assign_to
+				print_escaped_string (l_base_class.upper_name)
+				print_semicolon_newline
+				print_indentation
+				current_file.put_string (c_sc)
+				current_file.put_string (c_arrow)
+				current_file.put_string (c_callee_feature_name)
+				print_assign_to
+				if a_separate_call.name.is_tuple_label then
+					print_escaped_string (a_separate_call.name.lower_name)
+				elseif attached l_base_class.seeded_feature (a_separate_call.name.seed) as l_feature then
+					print_escaped_string (l_feature.lower_name)
+				else
+						-- Internal error: there should be a feature with the seed.
+						-- It has been computed in ET_FEATURE_CHECKER or else an
+						-- error should have already been reported.
+					set_fatal_error
+					error_handler.report_giaac_error (generator, "print_separate_call_object_declaration", 1, "feature not found.")
+				end
+				print_semicolon_newline
+			end
 				-- Return the separate call object.
 			print_indentation
 			current_file.put_string (c_return)
@@ -26282,6 +26380,27 @@ feature {NONE} -- SCOOP
 			header_file.put_new_line
 			header_file.put_character ('%T')
 			header_file.put_string ("GE_scoop_call* volatile next;")
+			header_file.put_new_line
+			header_file.put_character ('%T')
+			header_file.put_string ("const char* volatile callee_class_name;")
+			header_file.put_new_line
+			header_file.put_character ('%T')
+			header_file.put_string ("const char* volatile callee_feature_name;")
+			header_file.put_new_line
+			header_file.put_character ('%T')
+			header_file.put_string ("const char* volatile caller_class_name;")
+			header_file.put_new_line
+			header_file.put_character ('%T')
+			header_file.put_string ("const char* volatile caller_feature_name;")
+			header_file.put_new_line
+			header_file.put_character ('%T')
+			header_file.put_string ("const char* volatile caller_filename;")
+			header_file.put_new_line
+			header_file.put_character ('%T')
+			header_file.put_string ("uint32_t volatile caller_line;")
+			header_file.put_new_line
+			header_file.put_character ('%T')
+			header_file.put_string ("uint32_t volatile caller_column;")
 			header_file.put_new_line
 			if attached {ET_QUALIFIED_FEATURE_CALL_EXPRESSION} a_separate_call as l_call_expression then
 				l_result_type := dynamic_type_set (l_call_expression).static_type.primary_type
@@ -26727,7 +26846,7 @@ feature {NONE} -- SCOOP
 			current_file.put_string (c_if)
 			current_file.put_character (' ')
 			current_file.put_character ('(')
-			print_separate_argument_name (a_name, current_file)
+			print_expression (a_name)
 			current_file.put_character (')')
 			current_file.put_character (' ')
 			if a_is_multisession then
@@ -26745,6 +26864,12 @@ feature {NONE} -- SCOOP
 			print_attribute_region_access (a_name, a_type, False)
 			print_comma
 			current_file.put_string (c_se0)
+			if debug_mode then
+				print_comma
+				current_file.put_character ('&')
+				current_file.put_character ('d')
+				print_separate_argument_name (a_name, current_file)
+			end
 			current_file.put_character (')')
 			print_semicolon_newline
 			if a_is_multisession then
@@ -27032,9 +27157,8 @@ current_file.put_character ('0')
 	print_synchronize_separate_argument_scoop_session (a_name: ET_IDENTIFIER;
 		a_feature: detachable ET_FEATURE_CLOSURE; a_instruction: detachable ET_INLINE_SEPARATE_INSTRUCTION)
 			-- Print code to synchronize SCOOP session of separate argument `a_name`, which is either
-			-- a formal argument of `a_feature` or an inline separate argument of `a_instruction`.
-			-- `a_type` is the type of the separate argument, when there are several separate arguments
-			-- in `a_feature` or `a_instruction`.
+			-- a formal argument of `a_feature` or an inline separate argument of `a_instruction`, 
+			-- when there are several separate arguments in `a_feature` or `a_instruction`.
 		require
 			a_name_not_void: a_name /= Void
 			a_name_separate_argument: a_name.is_argument or a_name.is_inline_separate_argument
@@ -38923,6 +39047,7 @@ feature {NONE} -- C function generation
 			i: INTEGER
 			l_type: ET_DYNAMIC_PRIMARY_TYPE
 			nb: INTEGER
+			l_position: ET_POSITION
 		do
 			debug ("gobo_ids")
 					-- Code to keep track of the number of objects created by type ids.
@@ -39012,9 +39137,10 @@ feature {NONE} -- C function generation
 						current_file.put_character ('%"')
 					end
 					current_file.put_character (',')
-					current_file.put_integer (0)
+					l_position := l_root_creation_procedure.static_feature.position
+					current_file.put_integer (l_position.line)
 					current_file.put_character (',')
-					current_file.put_integer (0)
+					current_file.put_integer (l_position.column)
 					current_file.put_character (',')
 						-- Argument values for the debugger.
 					current_file.put_character ('0')
@@ -39237,6 +39363,15 @@ feature {NONE} -- C function generation
 					current_file.put_string (c_ge_decrement_scoop_sessions_count)
 					current_file.put_character ('(')
 					current_file.put_character (')')
+					print_semicolon_newline
+					print_indentation
+					current_file.put_string (c_tc)
+					current_file.put_character ('.')
+					current_file.put_string (c_feature_name)
+					print_assign_to
+					current_file.put_character ('%"')
+					current_file.put_string ("separate call")
+					current_file.put_character ('%"')
 					print_semicolon_newline
 					print_indentation
 					current_file.put_string (c_ge_scoop_processor_run)
@@ -53151,6 +53286,8 @@ feature {NONE} -- Constants
 	c_break: STRING = "break"
 	c_call: STRING = "call"
 	c_callee: STRING = "callee"
+	c_callee_class_name: STRING = "callee_class_name"
+	c_callee_feature_name: STRING = "callee_feature_name"
 	c_caller: STRING = "caller"
 	c_case: STRING = "case"
 	c_char: STRING = "char"
@@ -53211,6 +53348,7 @@ feature {NONE} -- Constants
 	c_exception_suffix: STRING = "_exception"
 	c_exception_tag: STRING = "exception_tag"
 	c_extern: STRING = "extern"
+	c_feature_name: STRING = "feature_name"
 	c_find_referers: STRING = "find_referers"
 	c_flags: STRING = "flags"
 	c_float: STRING = "float"

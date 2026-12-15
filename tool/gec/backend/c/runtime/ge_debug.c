@@ -275,6 +275,69 @@ static void GE_unprotected_debug_write_escaped_string(const char* s)
 }
 
 /*
+ * Write escaped version of `a_class_name` and `a_fetaure_name` to `GE_debug_out`.
+ * 
+ * Called by all threads.
+ * Not thread-safe.
+ * Need to be protected by:
+ * - `GE_debug_mutex`.
+ */
+static void GE_unprotected_debug_write_escaped_class_and_feature_names(const char* a_class_name, const char* a_feature_name)
+{
+	int i = 0;
+	char c;
+	int l_feature_name_printed = 0;
+
+	if (!GE_debug_out) {
+		return;
+	}
+	while (a_class_name[i]) {
+		c = a_class_name[i];
+		switch (c) {
+		case ' ':
+			if (a_class_name[i + 1] == '(') {
+				fputc('.', GE_debug_out);
+				GE_unprotected_debug_write_escaped_string(a_feature_name);
+				l_feature_name_printed = 1;
+			}
+			fputc(' ', GE_debug_out);
+			break;
+		case '\\':
+			fputc('\\', GE_debug_out);
+			fputc('\\', GE_debug_out);
+			break;
+		case '\"':
+			fputc('\\', GE_debug_out);
+			fputc('\"', GE_debug_out);
+			break;
+		case '\n':
+			fputc('\\', GE_debug_out);
+			fputc('n', GE_debug_out);
+			break;
+		case '\r':
+			fputc('\\', GE_debug_out);
+			fputc('r', GE_debug_out);
+			break;
+		case '\t':
+			fputc('\\', GE_debug_out);
+			fputc('t', GE_debug_out);
+			break;
+		default:
+			if ((unsigned char)c <= 0x1F) {
+				fprintf(GE_debug_out, "\\u%04X", c);
+			} else {
+				fputc(c, GE_debug_out);
+			}
+		}
+		i++;
+	}
+	if (!l_feature_name_printed) {
+		fputc('.', GE_debug_out);
+		GE_unprotected_debug_write_escaped_string(a_feature_name);
+	}
+}
+
+/*
  * Check whether all Eiffel threads are stopped or blocking.
  * `a_thread`, if not NULL, is expected to be stopped or blocking.
  * If all Eiffel threads are stopped or blocking, send notification
@@ -317,6 +380,17 @@ static int GE_unprotected_debug_check_and_send_all_stopped(GE_context* a_thread)
 		GE_unprotected_debug_set_status_pending(a_thread);
 		GE_debug_is_stopping = 0;
 		GE_debug_is_stopped = 1;
+#ifdef GE_USE_SCOOP
+		GE_mutex_lock((EIF_POINTER)GE_scoop_multisessions_mutex);
+		l_other_thread = GE_debug_first_thread;
+		while (l_other_thread) {
+			GE_scoop_region* l_region = l_other_thread->region;
+			if (l_region) {
+				GE_mutex_lock((EIF_POINTER)l_region->mutex);
+			}
+			l_other_thread = l_other_thread->next_thread;
+		}
+#endif
 		if (!GE_debug_stopped_thread_id && GE_debug_first_thread) {
 			GE_debug_stopped_thread_id = GE_debug_first_thread->debug_thread_id;
 		}
@@ -705,12 +779,21 @@ static void GE_unprotected_debug_continue_all()
 	GE_debug_step_level = 0;
 	l_thread = GE_debug_first_thread;
 	while (l_thread) {
+#ifdef GE_USE_SCOOP
+		GE_scoop_region* l_region = l_thread->region;
+		if (l_region) {
+			GE_mutex_unlock((EIF_POINTER)l_region->mutex);
+		}
+#endif
 		GE_mutex_lock((EIF_POINTER)l_thread->debug_mutex);
 		l_thread->is_stopped = 0;
 		GE_condition_variable_broadcast((EIF_POINTER)l_thread->debug_condition_variable);
 		GE_mutex_unlock((EIF_POINTER)l_thread->debug_mutex);
 		l_thread = l_thread->next_thread;
 	}
+#ifdef GE_USE_SCOOP
+	GE_mutex_unlock((EIF_POINTER)GE_scoop_multisessions_mutex);
+#endif
 }
 
 /*
@@ -758,12 +841,21 @@ static void GE_unprotected_debug_step_next(uint32_t thread_id)
 	}
 	l_thread = GE_debug_first_thread;
 	while (l_thread) {
+#ifdef GE_USE_SCOOP
+		GE_scoop_region* l_region = l_thread->region;
+		if (l_region) {
+			GE_mutex_unlock((EIF_POINTER)l_region->mutex);
+		}
+#endif
 		GE_mutex_lock((EIF_POINTER)l_thread->debug_mutex);
 		l_thread->is_stopped = 0;
 		GE_condition_variable_broadcast((EIF_POINTER)l_thread->debug_condition_variable);
 		GE_mutex_unlock((EIF_POINTER)l_thread->debug_mutex);
 		l_thread = l_thread->next_thread;
 	}
+#ifdef GE_USE_SCOOP
+	GE_mutex_unlock((EIF_POINTER)GE_scoop_multisessions_mutex);
+#endif
 }
 
 /*
@@ -811,12 +903,21 @@ static void GE_unprotected_debug_step_in(uint32_t thread_id)
 	}
 	l_thread = GE_debug_first_thread;
 	while (l_thread) {
+#ifdef GE_USE_SCOOP
+		GE_scoop_region* l_region = l_thread->region;
+		if (l_region) {
+			GE_mutex_unlock((EIF_POINTER)l_region->mutex);
+		}
+#endif
 		GE_mutex_lock((EIF_POINTER)l_thread->debug_mutex);
 		l_thread->is_stopped = 0;
 		GE_condition_variable_broadcast((EIF_POINTER)l_thread->debug_condition_variable);
 		GE_mutex_unlock((EIF_POINTER)l_thread->debug_mutex);
 		l_thread = l_thread->next_thread;
 	}
+#ifdef GE_USE_SCOOP
+	GE_mutex_unlock((EIF_POINTER)GE_scoop_multisessions_mutex);
+#endif
 }
 
 /*
@@ -864,12 +965,21 @@ static void GE_unprotected_debug_step_out(uint32_t thread_id)
 	}
 	l_thread = GE_debug_first_thread;
 	while (l_thread) {
+#ifdef GE_USE_SCOOP
+		GE_scoop_region* l_region = l_thread->region;
+		if (l_region) {
+			GE_mutex_unlock((EIF_POINTER)l_region->mutex);
+		}
+#endif
 		GE_mutex_lock((EIF_POINTER)l_thread->debug_mutex);
 		l_thread->is_stopped = 0;
 		GE_condition_variable_broadcast((EIF_POINTER)l_thread->debug_condition_variable);
 		GE_mutex_unlock((EIF_POINTER)l_thread->debug_mutex);
 		l_thread = l_thread->next_thread;
 	}
+#ifdef GE_USE_SCOOP
+	GE_mutex_unlock((EIF_POINTER)GE_scoop_multisessions_mutex);
+#endif
 }
 
 /*
@@ -1201,9 +1311,10 @@ static void GE_unprotected_debug_write_variable(GE_debug_variable* a_variable)
 			fprintf(GE_debug_out, "0");
 		}
 	}
-	if (a_variable->line != 0) {
+	const char* l_filename = a_variable->filename;
+	if (a_variable->line > 0 && l_filename && strlen(l_filename) > 0) {
 		fprintf(GE_debug_out, ",\"declarationLocationReference\":{\"source\":{\"path\":\"");
-		GE_unprotected_debug_write_escaped_string(a_variable->filename);
+		GE_unprotected_debug_write_escaped_string(l_filename);
 		fprintf(GE_debug_out, "\"},\"line\":%u,\"column\":%u}", a_variable->line, a_variable->column);
 	}
 	fputc('}', GE_debug_out);
@@ -1237,21 +1348,28 @@ static void GE_unprotected_debug_write_threads_body()
 				fputc(',', GE_debug_out);
 			}
 			l_thread_id = l_thread->debug_thread_id;
-			if (l_thread_id == 1) {
 #ifdef GE_USE_SCOOP
+			if (GE_debug_is_stopped) {
 				GE_scoop_region* l_region = GE_debug_scoop_region_of_thread(l_thread);
-				fprintf(GE_debug_out, "{\"id\":1,\"name\":\"Main \u261E region <0x%" EIF_POINTER_DISPLAY ">\"}", (uintptr_t)l_region);
-#else
-				fprintf(GE_debug_out, "{\"id\":1,\"name\":\"Main\"}");
-#endif
+				if (l_thread_id == 1) {
+					fprintf(GE_debug_out, "{\"id\":1,\"name\":\"Main \\u261E region <0x%" EIF_POINTER_DISPLAY ">\"}", (uintptr_t)l_region);
+				} else {
+					fprintf(GE_debug_out, "{\"id\":%u,\"name\":\"Processor %u \\u261E region <0x%" EIF_POINTER_DISPLAY ">\"}", l_thread_id, l_thread_id - 1, (uintptr_t)l_region);
+				}
 			} else {
-#ifdef GE_USE_SCOOP
-				GE_scoop_region* l_region = GE_debug_scoop_region_of_thread(l_thread);
-				fprintf(GE_debug_out, "{\"id\":%u,\"name\":\"Processor %u \u261E region <0x%" EIF_POINTER_DISPLAY ">\"}", l_thread_id, l_thread_id - 1, (uintptr_t)l_region);
-#else
-				fprintf(GE_debug_out, "{\"id\":%u,\"name\":\"Thread %u\"}", l_thread_id, l_thread_id - 1);
-#endif
+				if (l_thread_id == 1) {
+					fprintf(GE_debug_out, "{\"id\":1,\"name\":\"Main\"}");
+				} else {
+					fprintf(GE_debug_out, "{\"id\":%u,\"name\":\"Processor %u\"}", l_thread_id, l_thread_id - 1);
+				}
 			}
+#else
+			if (l_thread_id == 1) {
+				fprintf(GE_debug_out, "{\"id\":1,\"name\":\"Main\"}");
+			} else {
+				fprintf(GE_debug_out, "{\"id\":%u,\"name\":\"Thread %u\"}", l_thread_id, l_thread_id - 1);
+			}
+#endif
 			l_thread = l_thread->next_thread;
 		}
 		fprintf(GE_debug_out, "]}");
@@ -1310,6 +1428,19 @@ static void GE_unprotected_debug_write_stack_trace_body(uint32_t thread_id, uint
 	l_call = l_thread->call;
 	count = 0;
 	while (l_call) {
+#ifdef GE_USE_SCOOP
+		if (!l_call->caller) {
+			GE_scoop_session* l_session;
+			l_session = l_region->first_session;
+			if (l_session && (thread_id != 1 || strcmp(l_call->feature_name, "root's creation") != 0)) {
+				/* Do not display "separate call" when SCOOP sessions
+				 * are displayed below the stack, unless we are still
+				 * executing the root's creation procedure. */
+				l_call = l_call->caller;
+				continue;
+			}
+		}
+#endif
 		count++;
 		if (count < start_frame) {
 			l_call = l_call->caller;
@@ -1327,7 +1458,16 @@ static void GE_unprotected_debug_write_stack_trace_body(uint32_t thread_id, uint
 			fputc(',', GE_debug_out);
 		}
 		fprintf(GE_debug_out, "{\"id\":{\"threadId\":%u,\"frameId\":\"0x%016" EIF_POINTER_DISPLAY "\"},\"name\":\"", thread_id, (uintptr_t)l_call);
+#ifdef GE_USE_SCOOP
+		if (!l_call->caller && count == 1) {
+			/* Do not display "separate call" when there is no call. */
+			fprintf(GE_debug_out, "No pending separate call");
+		} else {
+			GE_unprotected_debug_write_escaped_string(l_call->feature_name);
+		}
+#else
 		GE_unprotected_debug_write_escaped_string(l_call->feature_name);
+#endif
 		fprintf(GE_debug_out, "\",\"line\":%u,\"column\":%u", l_call->line, l_call->column);
 		if (!l_call->caller || strcmp(l_call->feature_name, "GC dispose") == 0 || strcmp(l_call->feature_name, "SCOOP initialization") == 0) {
 			fprintf(GE_debug_out, ",\"presentationHint\":\"label\"");
@@ -1340,13 +1480,52 @@ static void GE_unprotected_debug_write_stack_trace_body(uint32_t thread_id, uint
 #endif
 			fprintf(GE_debug_out, ",\"source\":{\"name\":\"");
 			GE_unprotected_debug_write_escaped_string(l_call->class_name);
-			fprintf(GE_debug_out, "\",\"path\":\"");
-			GE_unprotected_debug_write_escaped_string(l_call->filename);
+			const char* l_filename = l_call->filename;
+			if (l_filename && strlen(l_filename) > 0) {
+				fprintf(GE_debug_out, "\",\"path\":\"");
+				GE_unprotected_debug_write_escaped_string(l_filename);
+			}
 			fprintf(GE_debug_out, "\"}");
 		}
 		fputc('}', GE_debug_out);
 		l_call = l_call->caller;
 	}
+#ifdef GE_USE_SCOOP
+	if (l_region) {
+		GE_scoop_session* l_session;
+		l_session = l_region->first_session;
+		while (l_session) {
+			count++;
+			if (count < start_frame) {
+				l_session = l_session->next;
+				continue;
+			}
+			if (levels_reached) {
+				l_session = l_session->next;
+				continue;
+			}
+			levels_count++;
+			if (levels != 0 && levels_count >= levels) {
+				levels_reached = 1;
+			}
+			if (count != start_frame) {
+				fputc(',', GE_debug_out);
+			}
+			fprintf(GE_debug_out, "{\"id\":{\"threadId\":%u,\"frameId\":\"0x%016" EIF_POINTER_DISPLAY "\"}", thread_id, (uintptr_t)0);
+			fprintf(GE_debug_out, ",\"name\":\"Separate calls from region <0x%" EIF_POINTER_DISPLAY "> (", (uintptr_t)l_session->caller);
+			if (l_session->is_running) {
+				fprintf(GE_debug_out, "running");
+			} else {
+				fprintf(GE_debug_out, "queued");
+			}
+			fprintf(GE_debug_out, ")\",\"line\":0,\"column\":0");
+
+			fprintf(GE_debug_out, ",\"presentationHint\":\"label\"");
+			fputc('}', GE_debug_out);
+			l_session = l_session->next;
+		}
+	}
+#endif
 	fprintf(GE_debug_out, "],\"totalFrames\":%u}", count);
 	GE_mutex_unlock((EIF_POINTER)l_thread->debug_mutex);
 }
@@ -1380,75 +1559,88 @@ static void GE_unprotected_debug_write_scopes_body(uint32_t thread_id, GE_call* 
 		GE_mutex_unlock((EIF_POINTER)l_thread->debug_mutex);
 		return;
 	}
-	GE_call* l_call = l_thread->call;
-	while (l_call && l_call != a_frame) {
-		l_call = l_call->caller;
-	}
-	if (l_call != a_frame) {
-		fprintf(GE_debug_out, "\"success\":false,\"body\":{},\"message\":\"stack frame not found in thread %u.\"", thread_id);
-		GE_mutex_unlock((EIF_POINTER)l_thread->debug_mutex);
-		return;
+	if (a_frame) {
+		GE_call* l_call = l_thread->call;
+		while (l_call && l_call != a_frame) {
+			l_call = l_call->caller;
+		}
+		if (l_call != a_frame) {
+			fprintf(GE_debug_out, "\"success\":false,\"body\":{},\"message\":\"stack frame not found in thread %u.\"", thread_id);
+			GE_mutex_unlock((EIF_POINTER)l_thread->debug_mutex);
+			return;
+		}
 	}
 	fprintf(GE_debug_out, "\"success\":true,\"body\":{\"scopes\":[");
-	if (a_frame->argument_count > 0) {
-		fprintf(GE_debug_out, "{\"name\":\"Arguments\",\"presentationHint\":\"arguments\",\"variablesReference\":{\"kind\":\"arguments\",\"id\":\"0x%016" EIF_POINTER_DISPLAY "\",\"threadId\":%u},\"namedVariables\":%u,\"expensive\":false}", (uintptr_t)a_frame, thread_id, a_frame->argument_count);
-		nb++;
-	}
-	if (a_frame->local_count > 0) {
-		if (nb > 0) {
-			fputc(',', GE_debug_out);
+	if (a_frame) {
+		if (a_frame->argument_count > 0) {
+			fprintf(GE_debug_out, "{\"name\":\"Arguments\",\"presentationHint\":\"arguments\",\"variablesReference\":{\"kind\":\"arguments\",\"id\":\"0x%016" EIF_POINTER_DISPLAY "\",\"threadId\":%u},\"namedVariables\":%u,\"expensive\":false}", (uintptr_t)a_frame, thread_id, a_frame->argument_count);
+			nb++;
 		}
-		fprintf(GE_debug_out, "{\"name\":\"Locals\",\"presentationHint\":\"locals\",\"variablesReference\":{\"kind\":\"locals\",\"id\":\"0x%016" EIF_POINTER_DISPLAY "\",\"threadId\":%u},\"namedVariables\":%u,\"expensive\":false}", (uintptr_t)a_frame, thread_id, a_frame->local_count);
-		nb++;
-	}
-	if (a_frame->object_test_local_count > 0) {
-		uint32_t i;
-		uint32_t l_count = 0;
-		for (i = 0; i < a_frame->object_test_local_count; i++) {
-			if (a_frame->object_test_locals[i]->in_scope) {
-				l_count++;
-			}
-		}
-		if (l_count > 0) {
+		if (a_frame->local_count > 0) {
 			if (nb > 0) {
 				fputc(',', GE_debug_out);
 			}
-			fprintf(GE_debug_out, "{\"name\":\"Object-test Locals\",\"presentationHint\":\"locals\",\"variablesReference\":{\"kind\":\"object_test_locals\",\"id\":\"0x%016" EIF_POINTER_DISPLAY "\",\"threadId\":%u},\"namedVariables\":%u,\"expensive\":false}", (uintptr_t)a_frame, thread_id, l_count);
+			fprintf(GE_debug_out, "{\"name\":\"Locals\",\"presentationHint\":\"locals\",\"variablesReference\":{\"kind\":\"locals\",\"id\":\"0x%016" EIF_POINTER_DISPLAY "\",\"threadId\":%u},\"namedVariables\":%u,\"expensive\":false}", (uintptr_t)a_frame, thread_id, a_frame->local_count);
 			nb++;
 		}
+		if (a_frame->object_test_local_count > 0) {
+			uint32_t i;
+			uint32_t l_count = 0;
+			for (i = 0; i < a_frame->object_test_local_count; i++) {
+				if (a_frame->object_test_locals[i]->in_scope) {
+					l_count++;
+					break;
+				}
+			}
+			if (l_count > 0) {
+				if (nb > 0) {
+					fputc(',', GE_debug_out);
+				}
+				fprintf(GE_debug_out, "{\"name\":\"Object-test Locals\",\"presentationHint\":\"locals\",\"variablesReference\":{\"kind\":\"object_test_locals\",\"id\":\"0x%016" EIF_POINTER_DISPLAY "\",\"threadId\":%u},\"namedVariables\":%u,\"expensive\":false}", (uintptr_t)a_frame, thread_id, l_count);
+				nb++;
+			}
+		}
+		if (a_frame->iteration_cursor_count > 0) {
+			uint32_t i;
+			uint32_t l_count = 0;
+			for (i = 0; i < a_frame->iteration_cursor_count; i++) {
+				if (a_frame->iteration_cursors[i]->in_scope) {
+					l_count++;
+					break;
+				}
+			}
+			if (l_count > 0) {
+				if (nb > 0) {
+					fputc(',', GE_debug_out);
+				}
+				fprintf(GE_debug_out, "{\"name\":\"Iteration Cursors\",\"presentationHint\":\"locals\",\"variablesReference\":{\"kind\":\"iteration_cursors\",\"id\":\"0x%016" EIF_POINTER_DISPLAY "\",\"threadId\":%u},\"namedVariables\":%u,\"expensive\":false}", (uintptr_t)a_frame, thread_id, l_count);
+				nb++;
+			}
+		}
+		if (a_frame->inline_separate_argument_count > 0) {
+			uint32_t i;
+			uint32_t l_count = 0;
+			for (i = 0; i < a_frame->inline_separate_argument_count; i++) {
+				if (a_frame->inline_separate_arguments[i]->in_scope) {
+					l_count++;
+					break;
+				}
+			}
+			if (l_count > 0) {
+				if (nb > 0) {
+					fputc(',', GE_debug_out);
+				}
+				fprintf(GE_debug_out, "{\"name\":\"Inline Separate Entities\",\"presentationHint\":\"locals\",\"variablesReference\":{\"kind\":\"inline_separate_arguments\",\"id\":\"0x%016" EIF_POINTER_DISPLAY "\",\"threadId\":%u},\"namedVariables\":%u,\"expensive\":false}", (uintptr_t)a_frame, thread_id, l_count);
+				nb++;
+			}
+		}
 	}
-	if (a_frame->iteration_cursor_count > 0) {
-		uint32_t i;
-		uint32_t l_count = 0;
-		for (i = 0; i < a_frame->iteration_cursor_count; i++) {
-			if (a_frame->iteration_cursors[i]->in_scope) {
-				l_count++;
-			}
-		}
-		if (l_count > 0) {
-			if (nb > 0) {
-				fputc(',', GE_debug_out);
-			}
-			fprintf(GE_debug_out, "{\"name\":\"Iteration Cursors\",\"presentationHint\":\"locals\",\"variablesReference\":{\"kind\":\"iteration_cursors\",\"id\":\"0x%016" EIF_POINTER_DISPLAY "\",\"threadId\":%u},\"namedVariables\":%u,\"expensive\":false}", (uintptr_t)a_frame, thread_id, l_count);
-			nb++;
-		}
+#ifdef GE_USE_SCOOP
+	if (nb > 0) {
+		fputc(',', GE_debug_out);
 	}
-	if (a_frame->inline_separate_argument_count > 0) {
-		uint32_t i;
-		uint32_t l_count = 0;
-		for (i = 0; i < a_frame->inline_separate_argument_count; i++) {
-			if (a_frame->inline_separate_arguments[i]->in_scope) {
-				l_count++;
-			}
-		}
-		if (l_count > 0) {
-			if (nb > 0) {
-				fputc(',', GE_debug_out);
-			}
-			fprintf(GE_debug_out, "{\"name\":\"Inline Separate Entities\",\"presentationHint\":\"locals\",\"variablesReference\":{\"kind\":\"inline_separate_arguments\",\"id\":\"0x%016" EIF_POINTER_DISPLAY "\",\"threadId\":%u},\"namedVariables\":%u,\"expensive\":false}", (uintptr_t)a_frame, thread_id, l_count);
-			nb++;
-		}
-	}
+	fprintf(GE_debug_out, "{\"name\":\"SCOOP\",\"presentationHint\":\"locals\",\"variablesReference\":{\"kind\":\"scoop\",\"id\":\"0x%016" EIF_POINTER_DISPLAY "\",\"threadId\":%u},\"namedVariables\":%u,\"expensive\":false}", (uintptr_t)a_frame, thread_id, 1);
+#endif
 	fprintf(GE_debug_out, "]}");
 	GE_mutex_unlock((EIF_POINTER)l_thread->debug_mutex); 
 }
@@ -1460,6 +1652,8 @@ static void GE_unprotected_debug_write_scopes_body(uint32_t thread_id, GE_call* 
  * Not thread-safe.
  * Need to be protected by:
  * - `GE_debug_mutex`.
+ * Protected by:
+ * - Mutex of the thread `thread_id`.
  */
 static void GE_unprotected_debug_write_argument_variables_body(uint32_t thread_id, GE_call* a_frame, char* filter, uint32_t start, uint32_t count)
 {
@@ -1516,6 +1710,8 @@ static void GE_unprotected_debug_write_argument_variables_body(uint32_t thread_i
  * Not thread-safe.
  * Need to be protected by:
  * - `GE_debug_mutex`.
+ * Protected by:
+ * - Mutex of the thread `thread_id`.
  */
 static void GE_unprotected_debug_write_local_variables_body(uint32_t thread_id, GE_call* a_frame, char* filter, uint32_t start, uint32_t count)
 {
@@ -1572,6 +1768,8 @@ static void GE_unprotected_debug_write_local_variables_body(uint32_t thread_id, 
  * Not thread-safe.
  * Need to be protected by:
  * - `GE_debug_mutex`.
+ * Protected by:
+ * - Mutex of the thread `thread_id`.
  */
 static void GE_unprotected_debug_write_object_test_local_variables_body(uint32_t thread_id, GE_call* a_frame, char* filter, uint32_t start, uint32_t count)
 {
@@ -1630,6 +1828,8 @@ static void GE_unprotected_debug_write_object_test_local_variables_body(uint32_t
  * Not thread-safe.
  * Need to be protected by:
  * - `GE_debug_mutex`.
+ * Protected by:
+ * - Mutex of the thread `thread_id`.
  */
 static void GE_unprotected_debug_write_iteration_cursor_variables_body(uint32_t thread_id, GE_call* a_frame, char* filter, uint32_t start, uint32_t count)
 {
@@ -1688,6 +1888,8 @@ static void GE_unprotected_debug_write_iteration_cursor_variables_body(uint32_t 
  * Not thread-safe.
  * Need to be protected by:
  * - `GE_debug_mutex`.
+ * Protected by:
+ * - Mutex of the thread `thread_id`.
  */
 static void GE_unprotected_debug_write_inline_separate_argument_variables_body(uint32_t thread_id, GE_call* a_frame, char* filter, uint32_t start, uint32_t count)
 {
@@ -1795,7 +1997,39 @@ static void GE_unprotected_debug_write_attribute_variables_body(void* object, EI
 				if (nb > 0) {
 					fputc(',', GE_debug_out);
 				}
-				if (i == l_start_index) {
+				if (l_is_string) {
+					if (!l_done && (i == l_start_index)) {
+						fprintf(GE_debug_out, "{\"name\":\"Address\",\"value\":\"<0x%" EIF_POINTER_DISPLAY ">\",\"variablesReference\":0,\"presentationHint\":{\"kind\":\"virtual\"}}", (uintptr_t)object);
+						l_done = 1;
+					}
+					l_attribute_id--;
+					l_start_index++;
+				}
+#ifdef GE_USE_SCOOP
+				if (!l_is_expanded) {
+					if (!l_done && (i == l_start_index)) {
+						GE_scoop_region* l_region = ((EIF_REFERENCE)object)->region;
+						char* l_passive = "";
+						uint32_t l_session_count = 0;
+						GE_scoop_session* l_session;
+						if (l_region->is_passive) {
+							l_passive = " (passive)";
+						}
+						fprintf(GE_debug_out, "{\"name\":\"SCOOP region%s\",\"value\":\"<0x%" EIF_POINTER_DISPLAY ">\",\"variablesReference\":", l_passive, (uintptr_t)l_region);
+						l_session = l_region->first_session;
+						while (l_session) {
+							l_session_count++;
+							l_session = l_session->next;
+						}
+						fprintf(GE_debug_out, "{\"kind\":\"scoop_region\",\"id\":\"0x%016" EIF_POINTER_DISPLAY "\"},\"namedVariables\":%u,\"expensive\":false", (uintptr_t)l_region, l_session_count + 1);
+						fprintf(GE_debug_out, ",\"presentationHint\":{\"kind\":\"virtual\"}}");
+						l_done = 1;
+					}
+					l_attribute_id--;
+					l_start_index++;
+				}
+#endif
+				if (!l_done && (i == l_start_index)) {
 					char* l_type_name = (char*)GE_type_infos[l_type_id].name;
 					if (l_type_name[0] == '!') l_type_name++;
 					fprintf(GE_debug_out, "{\"name\":\"Type\",\"value\":\"");
@@ -1811,29 +2045,6 @@ static void GE_unprotected_debug_write_attribute_variables_body(void* object, EI
 				}
 				l_attribute_id--;
 				l_start_index++;
-				if (l_is_string) {
-					if (!l_done && (i == l_start_index)) {
-						fprintf(GE_debug_out, "{\"name\":\"Address\",\"value\":\"<0x%" EIF_POINTER_DISPLAY ">\",\"variablesReference\":0,\"presentationHint\":{\"kind\":\"virtual\"}}", (uintptr_t)object);
-						l_done = 1;
-					}
-					l_attribute_id--;
-					l_start_index++;
-				}
-#ifdef GE_USE_SCOOP
-				if (!l_is_expanded) {
-					if (!l_done && (i == l_start_index)) {
-						GE_scoop_region* l_region = ((EIF_REFERENCE)object)->region;
-						char* l_passive = "";
-						if (l_region->is_passive) {
-							l_passive = " (passive)";
-						}
-						fprintf(GE_debug_out, "{\"name\":\"SCOOP region%s\",\"value\":\"<0x%" EIF_POINTER_DISPLAY ">\",\"variablesReference\":0,\"presentationHint\":{\"kind\":\"virtual\"}}", l_passive, (uintptr_t)l_region);
-						l_done = 1;
-					}
-					l_attribute_id--;
-					l_start_index++;
-				}
-#endif
 				if (!l_done) {
 					GE_attribute* l_attribute = GE_type_infos[l_type_id].attributes[l_attribute_id];
 					GE_debug_variable l_variable = {(char*)l_attribute->name, (char*)l_attribute->filename, l_attribute->line, l_attribute->column, 1, GE_decoded_type(l_attribute->type_id).id, (void*)GE_field_address_at(l_attribute->offset, object, l_physical_offset)};
@@ -1922,6 +2133,225 @@ static void GE_unprotected_debug_write_attribute_variables_body(void* object, EI
 	}
 	fprintf(GE_debug_out, "]}");
 }
+
+#ifdef GE_USE_SCOOP
+/*
+ * Write body of "scoopVariables" response for `a_frame` to `GE_debug_out`.
+ *
+ * Called by the debugger thread.
+ * Not thread-safe.
+ * Need to be protected by:
+ * - `GE_debug_mutex`.
+ * Protected by:
+ * - Mutex of the thread `thread_id`.
+ */
+static void GE_unprotected_debug_write_scoop_variables_body(uint32_t thread_id, char* filter, uint32_t start, uint32_t count)
+{
+	GE_context* l_thread;
+
+	if (!GE_debug_out) {
+		return;
+	}
+	l_thread = GE_unprotected_debug_thread_with_id(thread_id);
+	if (!l_thread) {
+		fprintf(GE_debug_out, "\"success\":false,\"body\":{},\"message\":\"No thread found with id %u.\"", thread_id);
+		return;
+	}
+	GE_mutex_lock((EIF_POINTER)l_thread->debug_mutex);
+	if (!l_thread->is_stopped && !l_thread->is_blocking) {
+		fprintf(GE_debug_out, "\"success\":false,\"body\":{},\"message\":\"Thread %u is not stopped.\"", thread_id);
+		GE_mutex_unlock((EIF_POINTER)l_thread->debug_mutex);
+		return;
+	}
+	fprintf(GE_debug_out, "\"success\":true,\"body\":{\"variables\":[");
+	if(strcmp(filter, "named") == 0 || strcmp(filter, "all") == 0) {
+		GE_scoop_region* l_region = GE_debug_scoop_region_of_thread(l_thread);
+		char* l_passive = "";
+		uint32_t l_session_count = 0;
+		GE_scoop_session* l_session;
+		if (l_region->is_passive) {
+			l_passive = " (passive)";
+		}
+		fprintf(GE_debug_out, "{\"name\":\"Region%s\",\"value\":\"<0x%" EIF_POINTER_DISPLAY ">\",\"variablesReference\":", l_passive, (uintptr_t)l_region);
+		l_session = l_region->first_session;
+		while (l_session) {
+			l_session_count++;
+			l_session = l_session->next;
+		}
+		fprintf(GE_debug_out, "{\"kind\":\"scoop_region\",\"id\":\"0x%016" EIF_POINTER_DISPLAY "\"},\"namedVariables\":%u,\"expensive\":false}", (uintptr_t)l_region, l_session_count + 1);
+	}
+	fprintf(GE_debug_out, "]}");
+	GE_mutex_unlock((EIF_POINTER)l_thread->debug_mutex); 
+}
+
+/*
+ * Write body of "scoopRegionVariables" response for `a_frame` to `GE_debug_out`.
+ *
+ * Called by the debugger thread.
+ * Not thread-safe.
+ * Need to be protected by:
+ * - `GE_debug_mutex`.
+ */
+static void GE_unprotected_debug_write_scoop_region_variables_body(GE_scoop_region* a_region, char* filter, uint32_t start, uint32_t count)
+{
+	if (!GE_debug_out) {
+		return;
+	}
+	fprintf(GE_debug_out, "\"success\":true,\"body\":{\"variables\":[");
+	if(strcmp(filter, "named") == 0 || strcmp(filter, "all") == 0) {
+		uint32_t i = 0;
+		uint32_t nb = 0;
+		if (start == 0) {
+			fprintf(GE_debug_out, "{\"name\":\"Created from\",\"value\":\"");
+			if (strcmp(a_region->feature_name, "root's creation") != 0) {
+				GE_unprotected_debug_write_escaped_class_and_feature_names(a_region->class_name, a_region->feature_name);
+			} else {
+				GE_unprotected_debug_write_escaped_string(a_region->feature_name);
+			}
+			fputc('\"', GE_debug_out);
+			const char* l_filename = a_region->filename;
+			if (a_region->line > 0 && l_filename && strlen(l_filename) > 0) {
+				fprintf(GE_debug_out, ",\"declarationLocationReference\":{\"source\":{\"path\":\"");
+				GE_unprotected_debug_write_escaped_string(l_filename);
+				fprintf(GE_debug_out, "\"},\"line\":%u,\"column\":%u}", a_region->line, a_region->column);
+			}
+			fprintf(GE_debug_out, ",\"variablesReference\":0}");
+			nb++;
+			i++;
+		}
+		if (count == 0 || nb < count) {
+			GE_scoop_session* l_session = a_region->first_session;
+			while (l_session) {
+				if (i >= start) {
+					if (nb > 0) {
+						fputc(',', GE_debug_out);
+					}
+					fprintf(GE_debug_out, "{\"name\":\"Calls from region <0x%" EIF_POINTER_DISPLAY "> (", (uintptr_t)l_session->caller);
+					if (l_session->is_running) {
+						fprintf(GE_debug_out, "running");
+					} else {
+						fprintf(GE_debug_out, "queued");
+					}
+					fprintf(GE_debug_out, ")\",\"value\":\"");
+					GE_unprotected_debug_write_escaped_string(l_session->variable_name);
+					fprintf(GE_debug_out, " in ");
+					GE_unprotected_debug_write_escaped_class_and_feature_names(l_session->class_name, l_session->feature_name);
+					fputc('\"', GE_debug_out);
+					const char* l_filename = l_session->filename;
+					if (l_session->line > 0 && l_filename && strlen(l_filename) > 0) {
+						fprintf(GE_debug_out, ",\"declarationLocationReference\":{\"source\":{\"path\":\"");
+						GE_unprotected_debug_write_escaped_string(l_filename);
+						fprintf(GE_debug_out, "\"},\"line\":%u,\"column\":%u}", l_session->line, l_session->column);
+					}
+					fprintf(GE_debug_out, ",\"variablesReference\":");
+					fprintf(GE_debug_out, "{\"kind\":\"scoop_session\",\"id\":\"0x%016" EIF_POINTER_DISPLAY "\"}", (uintptr_t)l_session);
+					GE_scoop_call* l_call = l_session->first_call;
+					uint32_t l_call_count = 0;
+					while (l_call) {
+						if (l_call->callee_class_name && l_call->callee_feature_name) {
+							l_call_count++;
+						}
+						l_call = l_call->next;
+					}
+					if (l_call_count == 0) {
+						l_call_count = 1;
+					}
+					fprintf(GE_debug_out, ",\"namedVariables\":%u,\"expensive\":false}", l_call_count + 1);
+					nb++;
+					if (count > 0 && nb >= count) {
+						break;
+					}
+				}
+				i++;
+				l_session = l_session->next;
+			}
+		}
+	}
+	fprintf(GE_debug_out, "]}");
+}
+
+/*
+ * Write body of "scoopSessionVariables" response for `a_frame` to `GE_debug_out`.
+ *
+ * Called by the debugger thread.
+ * Not thread-safe.
+ * Need to be protected by:
+ * - `GE_debug_mutex`.
+ */
+static void GE_unprotected_debug_write_scoop_session_variables_body(GE_scoop_session* a_session, char* filter, uint32_t start, uint32_t count)
+{
+	if (!GE_debug_out) {
+		return;
+	}
+	fprintf(GE_debug_out, "\"success\":true,\"body\":{\"variables\":[");
+	if(strcmp(filter, "named") == 0 || strcmp(filter, "all") == 0) {
+		uint32_t i = 0;
+		uint32_t nb = 0;
+		
+		GE_scoop_call* l_call = a_session->first_call;
+		while (l_call) {
+			if (!l_call->callee_class_name || !l_call->callee_feature_name) {
+				l_call = l_call->next;
+				continue;
+			}
+			if (i >= start) {
+				if (nb > 0) {
+					fputc(',', GE_debug_out);
+				}
+				if (l_call->is_synchronous) {
+					fprintf(GE_debug_out, "{\"name\":\"Synchronous call ");
+				} else {
+					fprintf(GE_debug_out, "{\"name\":\"Asynchronous call ");
+				}
+				GE_unprotected_debug_write_escaped_class_and_feature_names(l_call->callee_class_name, l_call->callee_feature_name);
+				fprintf(GE_debug_out, "\",\"value\":\"from ");
+				GE_unprotected_debug_write_escaped_class_and_feature_names(l_call->caller_class_name, l_call->caller_feature_name);
+				fputc('\"', GE_debug_out);
+				const char* l_filename = l_call->caller_filename;
+				if (l_call->caller_line > 0 && l_filename && strlen(l_filename) > 0) {
+					fprintf(GE_debug_out, ",\"declarationLocationReference\":{\"source\":{\"path\":\"");
+					GE_unprotected_debug_write_escaped_string(l_filename);
+					fprintf(GE_debug_out, "\"},\"line\":%u,\"column\":%u}", l_call->caller_line, l_call->caller_column);
+				}
+				fprintf(GE_debug_out, ",\"variablesReference\":0}");
+				nb++;
+				if (count > 0 && nb >= count) {
+					break;
+				}
+			}
+			i++;
+			l_call = l_call->next;
+		}
+		if (i == 0) {
+			fprintf(GE_debug_out, "{\"name\":\"No pending separate call\",\"value\":\"\",\"variablesReference\":0}");
+			i++;
+			nb++;
+		}
+		if (count == 0 || nb < count) {
+			if (i >= start) {
+				GE_scoop_region* l_region = a_session->caller;
+				char* l_passive = "";
+				uint32_t l_session_count = 0;
+				GE_scoop_session* l_session;
+				if (nb > 0) {
+					fputc(',', GE_debug_out);
+				}
+				if (l_region->is_passive) {
+					l_passive = " (passive)";
+				}
+				fprintf(GE_debug_out, "{\"name\":\"Called from region%s\",\"value\":\"<0x%" EIF_POINTER_DISPLAY ">\",\"variablesReference\":", l_passive, (uintptr_t)l_region);
+				l_session = l_region->first_session;
+				while (l_session) {
+					l_session_count++;
+					l_session = l_session->next;
+				}
+				fprintf(GE_debug_out, "{\"kind\":\"scoop_region\",\"id\":\"0x%016" EIF_POINTER_DISPLAY "\"},\"namedVariables\":%u,\"expensive\":false}", (uintptr_t)l_region, l_session_count + 1);
+			}
+		}
+	}
+	fprintf(GE_debug_out, "]}");
+}
+#endif
 
 typedef enum {
 	GE_DEBUG_READ_OK,
@@ -2721,6 +3151,174 @@ static void GE_debug_receive_request()
 		fprintf(GE_debug_out, "}\n");
 		free(filter);
 
+#ifdef GE_USE_SCOOP
+	} else if(strcmp(command, "scoopVariables") == 0) {
+		/* Handle 'scoopVariables'. */
+		char* str;
+		uint32_t thread_id;
+		char* filter;
+		uint32_t start;
+		uint32_t count;
+		str = GE_debug_get_string(&status);
+		if (!str) {
+			fprintf(GE_debug_out, "{\"type\":\"response\",\"id\":%s,\"success\":false,\"body\":{},\"message\":\"thread id missing in request 'variables'.\"}\n", id);
+			goto GE_debug_receive_done;
+		}
+		if (sscanf(str, "%u", &thread_id) != 1) {
+			fprintf(GE_debug_out, "{\"type\":\"response\",\"id\":%s,\"success\":false,\"body\":{},\"message\":\"thread id missing in request 'variables'.\"}\n", id);
+			free(str);
+			goto GE_debug_receive_done;
+		}
+		free(str);
+		filter = GE_debug_get_string(&status);
+		if (!filter) {
+			fprintf(GE_debug_out, "{\"type\":\"response\",\"id\":%s,\"success\":false,\"body\":{},\"message\":\"filter missing in request 'variables'.\"}\n", id);
+			goto GE_debug_receive_done;
+		}
+		str = GE_debug_get_string(&status);
+		if (!str) {
+			fprintf(GE_debug_out, "{\"type\":\"response\",\"id\":%s,\"success\":false,\"body\":{},\"message\":\"start missing in request 'variables'.\"}\n", id);
+			free(filter);
+			goto GE_debug_receive_done;
+		}
+		if (sscanf(str, "%u", &start) != 1) {
+			fprintf(GE_debug_out, "{\"type\":\"response\",\"id\":%s,\"success\":false,\"body\":{},\"message\":\"start missing in request 'variables'.\"}\n", id);
+			free(str);
+			free(filter);
+			goto GE_debug_receive_done;
+		}
+		free(str);
+		str = GE_debug_get_string(&status);
+		if (!str) {
+			fprintf(GE_debug_out, "{\"type\":\"response\",\"id\":%s,\"success\":false,\"body\":{},\"message\":\"count missing in request 'variables'.\"}\n", id);
+			free(filter);
+			goto GE_debug_receive_done;
+		}
+		if (sscanf(str, "%u", &count) != 1) {
+			fprintf(GE_debug_out, "{\"type\":\"response\",\"id\":%s,\"success\":false,\"body\":{},\"message\":\"count missing in request 'variables'.\"}\n", id);
+			free(str);
+			free(filter);
+			goto GE_debug_receive_done;
+		}
+		free(str);
+		fprintf(GE_debug_out, "{\"type\":\"response\",\"id\":%s,", id);
+		GE_unprotected_debug_write_scoop_variables_body(thread_id, filter, start, count);
+		fprintf(GE_debug_out, "}\n");
+		free(filter);
+
+	} else if(strcmp(command, "scoopRegionVariables") == 0) {
+		/* Handle 'scoopRegionVariables'. */
+		char* str;
+		uintptr_t l_address;
+		GE_scoop_region* l_region;
+		char* filter;
+		uint32_t start;
+		uint32_t count;
+		str = GE_debug_get_string(&status);
+		if (!str) {
+			fprintf(GE_debug_out, "{\"type\":\"response\",\"id\":%s,\"success\":false,\"body\":{},\"message\":\"SCOOP region address missing in request 'variables'.\"}\n", id);
+			goto GE_debug_receive_done;
+		}
+		if (sscanf(str, "0x%016" EIF_POINTER_DISPLAY, &l_address) != 1) {
+			fprintf(GE_debug_out, "{\"type\":\"response\",\"id\":%s,\"success\":false,\"body\":{},\"message\":\"SCOOP region address missing in request 'variables'.\"}\n", id);
+			free(str);
+			goto GE_debug_receive_done;
+		}
+		free(str);
+		filter = GE_debug_get_string(&status);
+		if (!filter) {
+			fprintf(GE_debug_out, "{\"type\":\"response\",\"id\":%s,\"success\":false,\"body\":{},\"message\":\"filter missing in request 'variables'.\"}\n", id);
+			goto GE_debug_receive_done;
+		}
+		str = GE_debug_get_string(&status);
+		if (!str) {
+			fprintf(GE_debug_out, "{\"type\":\"response\",\"id\":%s,\"success\":false,\"body\":{},\"message\":\"start missing in request 'variables'.\"}\n", id);
+			free(filter);
+			goto GE_debug_receive_done;
+		}
+		if (sscanf(str, "%u", &start) != 1) {
+			fprintf(GE_debug_out, "{\"type\":\"response\",\"id\":%s,\"success\":false,\"body\":{},\"message\":\"start missing in request 'variables'.\"}\n", id);
+			free(str);
+			free(filter);
+			goto GE_debug_receive_done;
+		}
+		free(str);
+		str = GE_debug_get_string(&status);
+		if (!str) {
+			fprintf(GE_debug_out, "{\"type\":\"response\",\"id\":%s,\"success\":false,\"body\":{},\"message\":\"count missing in request 'variables'.\"}\n", id);
+			free(filter);
+			goto GE_debug_receive_done;
+		}
+		if (sscanf(str, "%u", &count) != 1) {
+			fprintf(GE_debug_out, "{\"type\":\"response\",\"id\":%s,\"success\":false,\"body\":{},\"message\":\"count missing in request 'variables'.\"}\n", id);
+			free(str);
+			free(filter);
+			goto GE_debug_receive_done;
+		}
+		free(str);
+		l_region = (GE_scoop_region*)l_address;
+		fprintf(GE_debug_out, "{\"type\":\"response\",\"id\":%s,", id);
+		GE_unprotected_debug_write_scoop_region_variables_body(l_region, filter, start, count);
+		fprintf(GE_debug_out, "}\n");
+		free(filter);
+
+	} else if(strcmp(command, "scoopSessionVariables") == 0) {
+		/* Handle 'scoopSessionVariables'. */
+		char* str;
+		uintptr_t l_address;
+		GE_scoop_session* l_session;
+		char* filter;
+		uint32_t start;
+		uint32_t count;
+		str = GE_debug_get_string(&status);
+		if (!str) {
+			fprintf(GE_debug_out, "{\"type\":\"response\",\"id\":%s,\"success\":false,\"body\":{},\"message\":\"SCOOP session address missing in request 'variables'.\"}\n", id);
+			goto GE_debug_receive_done;
+		}
+		if (sscanf(str, "0x%016" EIF_POINTER_DISPLAY, &l_address) != 1) {
+			fprintf(GE_debug_out, "{\"type\":\"response\",\"id\":%s,\"success\":false,\"body\":{},\"message\":\"SCOOP session address missing in request 'variables'.\"}\n", id);
+			free(str);
+			goto GE_debug_receive_done;
+		}
+		free(str);
+		filter = GE_debug_get_string(&status);
+		if (!filter) {
+			fprintf(GE_debug_out, "{\"type\":\"response\",\"id\":%s,\"success\":false,\"body\":{},\"message\":\"filter missing in request 'variables'.\"}\n", id);
+			goto GE_debug_receive_done;
+		}
+		str = GE_debug_get_string(&status);
+		if (!str) {
+			fprintf(GE_debug_out, "{\"type\":\"response\",\"id\":%s,\"success\":false,\"body\":{},\"message\":\"start missing in request 'variables'.\"}\n", id);
+			free(filter);
+			goto GE_debug_receive_done;
+		}
+		if (sscanf(str, "%u", &start) != 1) {
+			fprintf(GE_debug_out, "{\"type\":\"response\",\"id\":%s,\"success\":false,\"body\":{},\"message\":\"start missing in request 'variables'.\"}\n", id);
+			free(str);
+			free(filter);
+			goto GE_debug_receive_done;
+		}
+		free(str);
+		str = GE_debug_get_string(&status);
+		if (!str) {
+			fprintf(GE_debug_out, "{\"type\":\"response\",\"id\":%s,\"success\":false,\"body\":{},\"message\":\"count missing in request 'variables'.\"}\n", id);
+			free(filter);
+			goto GE_debug_receive_done;
+		}
+		if (sscanf(str, "%u", &count) != 1) {
+			fprintf(GE_debug_out, "{\"type\":\"response\",\"id\":%s,\"success\":false,\"body\":{},\"message\":\"count missing in request 'variables'.\"}\n", id);
+			free(str);
+			free(filter);
+			goto GE_debug_receive_done;
+		}
+		free(str);
+		l_session = (GE_scoop_session*)l_address;
+		fprintf(GE_debug_out, "{\"type\":\"response\",\"id\":%s,", id);
+		GE_unprotected_debug_write_scoop_session_variables_body(l_session, filter, start, count);
+		fprintf(GE_debug_out, "}\n");
+		free(filter);
+#endif
+
 	} else if(strcmp(command, "continue") == 0) {
 		/* Handle 'continue'. */
 		fprintf(GE_debug_out, "{\"type\":\"response\",\"id\":%s,\"success\":true,\"body\":{\"allThreadsContinued\":true}}\n", id);
@@ -2940,7 +3538,7 @@ void GE_debug_init(GE_context* a_thread)
 				GE_debug_receive_request();
 			}
 			if (GE_debug_in) {
-				GE_debug_thread_create_with_attr(&GE_debug_receive_requests, 0);
+				GE_debug_thread_create_with_attr((void (*)(void))&GE_debug_receive_requests, 0);
 			}
 		}
 	}

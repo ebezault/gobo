@@ -14,6 +14,14 @@
 #pragma once
 #endif
 
+#if defined(_MSC_VER)
+#define GE_NOINLINE __declspec(noinline)
+#elif defined(__GNUC__) || defined(__clang__)
+#define GE_NOINLINE __attribute__((noinline))
+#else
+#define GE_NOINLINE
+#endif
+
 /* Class name mapping as defined in the FreeELKS library. */
 #ifndef EIF_INTEGER
 #define EIF_INTEGER EIF_INTEGER_32
