@@ -5,7 +5,7 @@
 		"Eiffel TUPLE types"
 
 	library: "Gobo Eiffel Tools Library"
-	copyright: "Copyright (c) 2003-2025, Eric Bezault and others"
+	copyright: "Copyright (c) 2003-2026, Eric Bezault and others"
 	license: "MIT License"
 
 class ET_TUPLE_TYPE
@@ -206,7 +206,7 @@ feature -- Access
 	last_leaf: ET_AST_LEAF
 			-- Last leaf node in current node
 		do
-			if attached actual_parameters as l_actual_parameters then
+			if attached {ET_ACTUAL_ARGUMENT_LIST} actual_parameters as l_actual_parameters then
 				Result := l_actual_parameters.last_leaf
 			else
 				Result := tuple_keyword
