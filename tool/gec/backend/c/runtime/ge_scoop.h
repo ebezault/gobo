@@ -71,8 +71,8 @@ typedef volatile struct {
  * Struct for separate calls.
  *
  * - `caller` is the region of the caller of the call.
- *   Needed only for synchronous Eiffel calls. Otherwise it is kept NULL so that
- *   it can be garbage collected by the GC if needed.
+ *   Needed only for synchronous Eiffel calls and by the debugger. Otherwise it is
+ *   kept NULL so that it can be garbage collected by the GC if needed.
  * 
  * - `is_synchronous` indicates whether the caller has to wait for the call to be
  *   executed. It can be because the region of the callee is passive, or if the call
@@ -80,13 +80,22 @@ typedef volatile struct {
  * 
  * - `synchronization` is used to establish synchronization.
  * 
- * - `execute` is the feature to be executed. It can be null in case of a synchronous
+ * - `execute` is the feature to be executed. It can be null in case of a synchronization
  *   call.
  * 
  * - `next` is the next call to be executed in the enclosing session.
  *   It is set by the thread associated with the caller. It is accessed and cleared
  *   by the thread associated with the callee. It is protected by `mutex` of the
  *   enclosing session.
+ * 
+ * - `caller_class_name`, `caller_feature_name`, `caller_filename`, `caller_line`
+ *   and `caller_column` are information about where this call was created.
+ *   `caller_class_name` and `caller_feature_name` are never NULL.
+ *   `caller_filename` can be NULL if there is no filename associated with
+ *   `caller_class_name`.
+ *
+ * - `callee_class_name` and `callee_feature_name` are information about the called
+ *   routine. They can both be NULL.
  */
 typedef volatile struct GE_scoop_call_struct GE_scoop_call;
 typedef volatile struct GE_scoop_session_struct GE_scoop_session;
@@ -111,8 +120,8 @@ struct GE_scoop_call_struct {
  * Struct for separate sessions (i.e. separate call queues).
  *
  * - `caller` is the region from where the calls are done.
- *   Only in debug mode: we don't want to prevent the caller region to be garbage
- *   collected when there are still pending SCOOP sessions that it created.
+ *   Only in debug mode: we don't want to prevent the caller region from being garbage
+ *   collected when there are still pending SCOOP sessions created from this region.
  * 
  * - `callee` is the region of the targets of the calls.
  * 
@@ -127,14 +136,14 @@ struct GE_scoop_call_struct {
  *   to the processor of its callee's region. It can be set by any thread and
  *   is protected by `mutex'.
  * 
- * - `is_running` indicates whether the process of its callee's region (or another
+ * - `is_running` indicates whether the processor of its callee's region (or another
  *   processor on its behalf) is currently executing the calls of this session, or
  *   if this session has been marked for being the next one that the processor should
  *   execute (if it's not currently executing a session). It is protected by
  *   `mutex` of the enclosing region.
  * 
- * - `was_eiffel_called` indicates whether some Eiffel code been called as part of
- *   this session. It is protected by `mutex'. It can be set by any thread and
+ * - `was_eiffel_called` indicates whether some Eiffel code has been called as part
+ *   of this session. It is protected by `mutex'. It can be set by any thread and
  *   is protected by `mutex'.
  * 
  * - `no_wait_condition_notification` indicates whether no wait condition notification
@@ -142,11 +151,11 @@ struct GE_scoop_call_struct {
  * 
  * - `next_locked_session` is used to keep together sessions locked by the enclosing
  *   (caller) region. It is set and accessed by the thread currently associated with
- *   region of the caller, and therefore it is not protected by a mutex.
+ *   the region of the caller, and therefore it is not protected by a mutex.
  * 
  * - `next_sibling_session` is used to keep together sesssions which are part of the
  *   same multisession (e.g. feature with several separate arguments). They form a
- *   cycle. It is set by the thread currently associated with region of the caller
+ *   cycle. It is set by the thread currently associated with the region of the caller
  *   when opening the sessions (see `GE_scoop_session_open`) and then never modified.
  *   Therefore it is not protected by a mutex.
  * 
@@ -164,6 +173,11 @@ struct GE_scoop_call_struct {
  * 
  * - `condition_variable` is used to wait for new calls to be added while this sesssion
  *   is being executed. It is protected by `mutex`.
+ * 
+ * - `variable_name`, `class_name`, `feature_name`, `filename`, `line` and `column` are
+ *   information about where this session was created. `variable_name`, `class_name` and
+ *   `feature_name` are never NULL. `filename` can be NULL if there is no filename
+ *   associated with `class_name`.
  */
 struct GE_scoop_session_struct {
 #ifdef GE_DEBUG_MODE
@@ -217,7 +231,7 @@ struct GE_scoop_session_struct {
  *   region can execute features on objects of current region on its behalf.
  *   It is protected by `mutex`.
  * 
- * - `is_dirty` indicates whether an unhandled exception been raised when
+ * - `is_dirty` indicates whether an unhandled exception has been raised when
  *   executing features on objects of current region.
  *
  * - `progagate_exception` indicates whether an exception raised when
@@ -251,6 +265,11 @@ struct GE_scoop_session_struct {
  * - `precondition_mutex` and `precondition_condition_variable` are used to wait
  *   for some activity on the other regions before trying to evaluate a wait
  *   precondition again on the current region.
+ * 
+ * - `class_name`, `feature_name`, `filename`, `line` and `column` are information
+ *   about where this region was created. `class_name` and `feature_name`
+ *   are never NULL. `filename` can be NULL if there is no filename associated with
+ *   `class_name`.
  */
 typedef volatile struct GE_scoop_precondition_struct GE_scoop_precondition;
 struct GE_scoop_region_struct {
@@ -289,11 +308,6 @@ struct GE_scoop_precondition_struct {
 	GE_scoop_region* volatile caller; /* Region of the caller of the precondition. */
 	GE_scoop_precondition* volatile next; /* Protected by `mutex' of enclosing region. */
 };
-
-/* 
- * Mutex to atomically deal with multiple SCOOP sessions.
- */
-extern EIF_MUTEX_TYPE* GE_scoop_multisessions_mutex;
 
 /* 
  * Increment number SCOOP sessions.

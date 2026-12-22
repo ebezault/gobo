@@ -38,7 +38,7 @@ typedef volatile struct {
  * All debugger breakpoints in a given file.
  */
 typedef volatile struct {
-	const char* volatile filename;
+	const char* volatile filename; /* Never NULL. */
 	GE_debug_breakpoint** volatile breakpoints;
 	uint32_t volatile breakpoint_count;
 } GE_debug_file_breakpoints;

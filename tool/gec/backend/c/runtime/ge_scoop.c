@@ -82,7 +82,7 @@ static void GE_unprotected_scoop_passive_region_wakeup(GE_scoop_region* a_region
 /* 
  * Mutex to atomically deal with multiple SCOOP sessions.
  */
-EIF_MUTEX_TYPE* GE_scoop_multisessions_mutex;
+static EIF_MUTEX_TYPE* GE_scoop_multisessions_mutex;
 
 /*
  * If the processor of `a_region` was waiting for a session to execute,
@@ -369,17 +369,11 @@ GE_scoop_region* GE_new_scoop_region(GE_context* a_context, char a_is_passive)
 	l_region->is_passive = a_is_passive;
 #ifdef GE_DEBUG_MODE
 	GE_call* l_call = a_context->call;
-	if (l_call) {
-		l_region->class_name = l_call->class_name;
-		l_region->feature_name = l_call->feature_name;
-		l_region->filename = l_call->filename;
-		l_region->line = l_call->line;
-		l_region->column = l_call->column;
-	} else {
-		l_region->class_name = "*UNKNOWN*";
-		l_region->feature_name = "*unknown*";
-		l_region->filename = "";
-	}
+	l_region->class_name = l_call->class_name;
+	l_region->feature_name = l_call->feature_name;
+	l_region->filename = l_call->filename;
+	l_region->line = l_call->line;
+	l_region->column = l_call->column;
 #endif
 	GE_scoop_region_set_context(l_region, a_context);
 	GE_scoop_init_onces(l_region);
@@ -434,25 +428,19 @@ static GE_scoop_session* GE_new_scoop_session(GE_scoop_region* a_caller, GE_scoo
 	GE_scoop_session* l_session;
 
 	l_session = (GE_scoop_session*)GE_calloc(1, sizeof(GE_scoop_session));
-#ifdef GE_DEBUG_MODE
-	l_session->caller = a_caller;
-#endif
 	l_session->callee = a_callee;
 	l_session->mutex = (EIF_MUTEX_TYPE*)GE_mutex_create();
 	l_session->condition_variable = (EIF_COND_TYPE*)GE_condition_variable_create();
 #ifdef GE_DEBUG_MODE
+	l_session->caller = a_caller;
 	GE_context* l_context = a_caller->context;
-	GE_call* l_call = 0;
-	if (l_context) {
-		l_call = l_context->call;
+	if (!l_context) {
+		/* Passing locks with to a passive region. */
+		l_context = a_callee->context;
 	}
-	if (l_call) {
-		l_session->class_name = l_call->class_name;
-		l_session->feature_name = l_call->feature_name;
-	} else {
-		l_session->class_name = "*UNKNOWN*";
-		l_session->feature_name = "*unknown*";
-	}
+	GE_call* l_call = l_context->call;
+	l_session->class_name = l_call->class_name;
+	l_session->feature_name = l_call->feature_name;
 	if (a_variable) {
 		l_session->variable_name = a_variable->name;
 		l_session->filename = a_variable->filename;
@@ -461,13 +449,9 @@ static GE_scoop_session* GE_new_scoop_session(GE_scoop_region* a_caller, GE_scoo
 	} else {
 		/* Separate creation. */
 		l_session->variable_name = "create";
-		if (l_call) {
-			l_session->filename = l_call->filename;
-			l_session->line = l_call->line;
-			l_session->column = l_call->column;
-		} else {
-			l_session->filename = "";
-		}
+		l_session->filename = l_call->filename;
+		l_session->line = l_call->line;
+		l_session->column = l_call->column;
 	}
 #endif
 	return l_session;
@@ -548,6 +532,10 @@ static void GE_add_scoop_multisession(GE_scoop_session* a_session)
 		GE_mutex_lock((EIF_POINTER)l_sibling->mutex);
 		l_sibling->is_submitted = '\1';
 		GE_mutex_unlock((EIF_POINTER)l_sibling->mutex);
+		l_sibling = l_sibling->next_sibling_session;
+	}
+	l_sibling = a_session;
+	for (i = 0; i < l_count; i++) {
 		GE_mutex_unlock((EIF_POINTER)l_sibling->callee->mutex);
 		l_sibling = l_sibling->next_sibling_session;
 	}
@@ -655,12 +643,14 @@ static void GE_unprotected_move_scoop_session_to_first(GE_scoop_session* a_sessi
 		l_region->last_session->next = 0;
 		a_session->previous = 0;
 		a_session->next = l_region->first_session;
+		l_region->first_session->previous = a_session;
 		l_region->first_session = a_session;
 	} else {
 		a_session->previous->next = a_session->next;
 		a_session->next->previous = a_session->previous;
 		a_session->previous = 0;
 		a_session->next = l_region->first_session;
+		l_region->first_session->previous = a_session;
 		l_region->first_session = a_session;
 	}
 }
@@ -711,12 +701,16 @@ static void GE_scoop_region_promote_session(GE_scoop_region* a_region)
 			}
 			l_sibling = l_sibling->next_sibling_session;
 		}
-		l_sibling = l_session;
-		for (i = 0; i < l_count; i++) {
-			if (l_ready) {
+		if (l_ready) {
+			l_sibling = l_session;
+			for (i = 0; i < l_count; i++) {
 				GE_unprotected_move_scoop_session_to_first(l_sibling);
 				l_sibling->is_running = '\1';
+				l_sibling = l_sibling->next_sibling_session;
 			}
+		}
+		l_sibling = l_session;
+		for (i = 0; i < l_count; i++) {
 			if (l_sibling != l_session) {
 				l_sibling_region = l_sibling->callee;
 				GE_mutex_unlock((EIF_POINTER)l_sibling_region->mutex);
@@ -781,28 +775,21 @@ GE_scoop_call* GE_new_scoop_call(GE_scoop_region* a_caller, char a_is_synchronou
 		l_call->synchronization = GE_new_scoop_synchronization();
 	}
 	l_call->execute = a_execute;
+#ifndef GE_DEBUG_MODE
 	if (a_is_synchronous && a_execute) {
 		/* Needed only for synchronous Eiffel calls. Otherwise it is kept NULL so that
 		 * it can be garbage collected by the GC if needed. */
 		l_call->caller = a_caller;
 	}
-#ifdef GE_DEBUG_MODE
+#else
+	l_call->caller = a_caller;
 	GE_context* l_context = a_caller->context;
-	GE_call* l_caller_call = 0;
-	if (l_context) {
-		l_caller_call = l_context->call;
-	}
-	if (l_caller_call) {
-		l_call->caller_class_name = l_caller_call->class_name;
-		l_call->caller_feature_name = l_caller_call->feature_name;
-		l_call->caller_filename = l_caller_call->filename;
-		l_call->caller_line = l_caller_call->line;
-		l_call->caller_column = l_caller_call->column;
-	} else {
-		l_call->caller_class_name = "*UNKNOWN*";
-		l_call->caller_feature_name = "*unknown*";
-		l_call->caller_filename = "";
-	}
+	GE_call* l_caller_call = l_context->call;
+	l_call->caller_class_name = l_caller_call->class_name;
+	l_call->caller_feature_name = l_caller_call->feature_name;
+	l_call->caller_filename = l_caller_call->filename;
+	l_call->caller_line = l_caller_call->line;
+	l_call->caller_column = l_caller_call->column;
 #endif
 	return l_call;
 }
@@ -891,7 +878,10 @@ void GE_scoop_session_add_call(GE_scoop_session* a_session, GE_scoop_call* a_cal
 }
 
 /*
- * Add a synchronization call between `a_caller' and the callee of `a_session' if not synchronized yet.
+ * Add a synchronization call between `a_caller' and the callee of `a_session'
+ * if not synchronized yet, when some Eiffel code will be executed by the
+ * processor of `a_caller` on behalf of the processor of the callee of
+ * `a_session` or when that callee is a passive region.
  *
  * To be executed by the thread associated with `a_caller'.
  * 
@@ -917,6 +907,7 @@ void GE_scoop_session_add_sync_call(GE_scoop_region* a_caller, GE_scoop_session*
 
 /* 
  * Add a SCOOP call to `a_session' to indicate that `a_session` is running.
+ * Used for multisession synchronization.
  *
  * To be executed by the thread associated with `a_caller'.
  * 
@@ -939,6 +930,7 @@ void GE_scoop_session_add_running_call(GE_scoop_region* a_caller, GE_scoop_sessi
 		GE_condition_variable_broadcast((EIF_POINTER)a_synchronization->condition_variable);
 		GE_mutex_unlock((EIF_POINTER)a_synchronization->mutex);
 	} else {
+		/* The session is not running yet, so we can add a call at first position. */
 		l_call = GE_new_scoop_call(a_caller, 0, 0, sizeof(GE_scoop_call));
 		l_call->is_synchronous = '\1';
 		l_call->synchronization = a_synchronization;
@@ -1804,6 +1796,7 @@ void GE_init_scoop(GE_context* a_context)
 	GE_scoop_last_region_id_mutex = (EIF_MUTEX_TYPE*)GE_mutex_create();
 #endif
 	a_context->region = GE_new_scoop_region(a_context, 0);
+	a_context->processor_region = a_context->region;
 }
 
 #ifdef __cplusplus

@@ -2983,8 +2983,7 @@ feature {NONE} -- Feature generation
 						if attached a_feature.implementation_class.filename as l_filename then
 							print_escaped_string (l_filename)
 						else
-							current_file.put_character ('%"')
-							current_file.put_character ('%"')
+							current_file.put_character ('0')
 						end
 						current_file.put_character (',')
 						l_position := a_feature.implementation_feature.position
@@ -3079,8 +3078,7 @@ feature {NONE} -- Feature generation
 						if attached a_feature.implementation_class.filename as l_filename then
 							print_escaped_string (l_filename)
 						else
-							current_file.put_character ('%"')
-							current_file.put_character ('%"')
+							current_file.put_character ('0')
 						end
 						current_file.put_character (',')
 						current_file.put_character ('1')
@@ -3117,8 +3115,7 @@ feature {NONE} -- Feature generation
 							if attached a_feature.implementation_class.filename as l_filename then
 								print_escaped_string (l_filename)
 							else
-								current_file.put_character ('%"')
-								current_file.put_character ('%"')
+								current_file.put_character ('0')
 							end
 							current_file.put_character (',')
 							current_file.put_integer (l_name.position.line)
@@ -3203,8 +3200,7 @@ feature {NONE} -- Feature generation
 						if attached a_feature.implementation_class.filename as l_filename then
 							print_escaped_string (l_filename)
 						else
-							current_file.put_character ('%"')
-							current_file.put_character ('%"')
+							current_file.put_character ('0')
 						end
 						current_file.put_character (',')
 						if attached a_feature.type as l_type then
@@ -7676,8 +7672,7 @@ error_handler.report_warning_message ("**** language not recognized: " + l_langu
 						if attached a_feature.implementation_class.filename as l_filename then
 							print_escaped_string (l_filename)
 						else
-							current_file.put_character ('%"')
-							current_file.put_character ('%"')
+							current_file.put_character ('0')
 						end
 						current_file.put_character (',')
 						l_position := a_feature.implementation_feature.position
@@ -7741,8 +7736,7 @@ error_handler.report_warning_message ("**** language not recognized: " + l_langu
 					if attached a_feature.implementation_class.filename as l_filename then
 						print_escaped_string (l_filename)
 					else
-						current_file.put_character ('%"')
-						current_file.put_character ('%"')
+						current_file.put_character ('0')
 					end
 					current_file.put_character (',')
 					current_file.put_character ('1')
@@ -7779,8 +7773,7 @@ error_handler.report_warning_message ("**** language not recognized: " + l_langu
 						if attached a_feature.implementation_class.filename as l_filename then
 							print_escaped_string (l_filename)
 						else
-							current_file.put_character ('%"')
-							current_file.put_character ('%"')
+							current_file.put_character ('0')
 						end
 						current_file.put_character (',')
 						current_file.put_integer (l_name.position.line)
@@ -8145,8 +8138,7 @@ error_handler.report_warning_message ("**** language not recognized: " + l_langu
 					if attached current_class_impl.filename as l_filename then
 						print_escaped_string (l_filename)
 					else
-						current_file.put_character ('%"')
-						current_file.put_character ('%"')
+						current_file.put_character ('0')
 					end
 					current_file.put_character (',')
 					if attached a_feature.type as l_type then
@@ -8189,8 +8181,7 @@ error_handler.report_warning_message ("**** language not recognized: " + l_langu
 						if attached current_class_impl.filename as l_filename then
 							print_escaped_string (l_filename)
 						else
-							current_file.put_character ('%"')
-							current_file.put_character ('%"')
+							current_file.put_character ('0')
 						end
 						current_file.put_character (',')
 						current_file.put_integer (l_name.position.line)
@@ -9207,8 +9198,7 @@ error_handler.report_warning_message ("**** language not recognized: " + l_langu
 					if attached a_feature.implementation_class.filename as l_filename then
 						print_escaped_string (l_filename)
 					else
-						current_file.put_character ('%"')
-						current_file.put_character ('%"')
+						current_file.put_character ('0')
 					end
 					current_file.put_character (',')
 					current_file.put_character ('1')
@@ -9273,8 +9263,7 @@ error_handler.report_warning_message ("**** language not recognized: " + l_langu
 						if attached a_feature.implementation_class.filename as l_filename then
 							print_escaped_string (l_filename)
 						else
-							current_file.put_character ('%"')
-							current_file.put_character ('%"')
+							current_file.put_character ('0')
 						end
 						current_file.put_character (',')
 						l_position := a_feature.implementation_feature.position
@@ -9353,8 +9342,7 @@ error_handler.report_warning_message ("**** language not recognized: " + l_langu
 						if attached a_feature.implementation_class.filename as l_filename then
 							print_escaped_string (l_filename)
 						else
-							current_file.put_character ('%"')
-							current_file.put_character ('%"')
+							current_file.put_character ('0')
 						end
 						current_file.put_character (',')
 						current_file.put_integer (a_feature.type.position.line)
@@ -9613,8 +9601,7 @@ error_handler.report_warning_message ("**** language not recognized: " + l_langu
 				if attached current_class.filename as l_filename then
 					print_escaped_string (l_filename)
 				else
-					current_file.put_character ('%"')
-					current_file.put_character ('%"')
+					current_file.put_character ('0')
 				end
 				current_file.put_character (',')
 				current_file.put_character ('1')
@@ -9840,8 +9827,7 @@ error_handler.report_warning_message ("**** language not recognized: " + l_langu
 					if attached l_class_impl.filename as l_filename then
 						print_escaped_string (l_filename)
 					else
-						current_file.put_character ('%"')
-						current_file.put_character ('%"')
+						current_file.put_character ('0')
 					end
 					current_file.put_character (',')
 					current_file.put_integer (l_name.position.line)
@@ -9976,8 +9962,7 @@ error_handler.report_warning_message ("**** language not recognized: " + l_langu
 					if attached l_class_impl.filename as l_filename then
 						print_escaped_string (l_filename)
 					else
-						current_file.put_character ('%"')
-						current_file.put_character ('%"')
+						current_file.put_character ('0')
 					end
 					current_file.put_character (',')
 					current_file.put_integer (l_name.position.line)
@@ -10110,8 +10095,7 @@ error_handler.report_warning_message ("**** language not recognized: " + l_langu
 							if attached current_class_impl.filename as l_filename then
 								print_escaped_string (l_filename)
 							else
-								current_file.put_character ('%"')
-								current_file.put_character ('%"')
+								current_file.put_character ('0')
 							end
 							current_file.put_character (',')
 							current_file.put_integer (l_name.position.line)
@@ -22118,8 +22102,7 @@ error_handler.report_warning_message ("ET_C_GENERATOR.print_once_procedure_inlin
 					if attached l_base_class.filename as l_filename then
 						print_escaped_string (l_filename)
 					else
-						current_file.put_character ('%"')
-						current_file.put_character ('%"')
+						current_file.put_character ('0')
 					end
 					current_file.put_character (',')
 					current_file.put_integer (l_position.line)
@@ -22525,8 +22508,7 @@ error_handler.report_warning_message ("ET_C_GENERATOR.print_once_procedure_inlin
 					if attached current_class_impl.filename as l_filename then
 						print_escaped_string (l_filename)
 					else
-						current_file.put_character ('%"')
-						current_file.put_character ('%"')
+						current_file.put_character ('0')
 					end
 					current_file.put_character (',')
 					current_file.put_integer (l_agent_inline_separate_argument_name.position.line)
@@ -22764,8 +22746,7 @@ error_handler.report_warning_message ("ET_C_GENERATOR.print_once_procedure_inlin
 						if attached current_class_impl.filename as l_filename then
 							print_escaped_string (l_filename)
 						else
-							current_file.put_character ('%"')
-							current_file.put_character ('%"')
+							current_file.put_character ('0')
 						end
 						current_file.put_character (',')
 						current_file.put_integer (l_name.position.line)
@@ -39133,8 +39114,7 @@ feature {NONE} -- C function generation
 					if attached l_root_type.base_class.filename as l_filename then
 						print_escaped_string (l_filename)
 					else
-						current_file.put_character ('%"')
-						current_file.put_character ('%"')
+						current_file.put_character ('0')
 					end
 					current_file.put_character (',')
 					l_position := l_root_creation_procedure.static_feature.position
@@ -42218,8 +42198,7 @@ feature {NONE} -- Breakpoint generation
 			if attached l_current_class_impl.filename as l_filename then
 				print_escaped_string (l_filename)
 			else
-				current_file.put_character ('%"')
-				current_file.put_character ('%"')
+				current_file.put_character ('0')
 			end
 			current_file.put_character (')')
 			print_semicolon_newline
@@ -42249,106 +42228,109 @@ feature {NONE} -- Breakpoint generation
 			l_last_line: INTEGER
 			i, nb: INTEGER
 			l_counter: INTEGER
+			l_filename_count: INTEGER
+			l_comma_needed: BOOLEAN
 		do
 			l_counter := 0
 			from breakpoints.start until breakpoints.after loop
 				l_class := breakpoints.key_for_iteration
-				l_class_breakpoints := breakpoints.item_for_iteration
-				nb := l_class_breakpoints.count
-				from i := 1 until i > nb loop
-					l_counter := l_counter + 1
-					l_first_line := l_class_breakpoints.item_1 (i)
-					l_last_line := l_class_breakpoints.item_2 (i)
-					header_file.put_string (c_extern)
-					header_file.put_character (' ')
-					header_file.put_string (c_ge_debug_breakpoint)
-					header_file.put_character (' ')
-					print_debug_breakpoint_name (l_class, l_last_line, header_file)
-					header_file.put_character (';')
-					header_file.put_new_line
+				if attached l_class.filename as l_filename then
+					l_filename_count := l_filename_count + 1
+					l_class_breakpoints := breakpoints.item_for_iteration
+					nb := l_class_breakpoints.count
+					from i := 1 until i > nb loop
+						l_counter := l_counter + 1
+						l_first_line := l_class_breakpoints.item_1 (i)
+						l_last_line := l_class_breakpoints.item_2 (i)
+						header_file.put_string (c_extern)
+						header_file.put_character (' ')
+						header_file.put_string (c_ge_debug_breakpoint)
+						header_file.put_character (' ')
+						print_debug_breakpoint_name (l_class, l_last_line, header_file)
+						header_file.put_character (';')
+						header_file.put_new_line
+						current_file.put_string (c_ge_debug_breakpoint)
+						current_file.put_character (' ')
+						print_debug_breakpoint_name (l_class, l_last_line, current_file)
+						print_assign_to
+						current_file.put_character ('{')
+						current_file.put_integer (l_counter)
+						print_comma
+						current_file.put_integer (l_first_line)
+						print_comma
+						current_file.put_integer (l_last_line)
+						print_comma
+						current_file.put_character ('0')
+						current_file.put_character ('}')
+						print_semicolon_newline
+						i := i + 1
+					end
 					current_file.put_string (c_ge_debug_breakpoint)
+					current_file.put_character ('*')
 					current_file.put_character (' ')
-					print_debug_breakpoint_name (l_class, l_last_line, current_file)
+					current_file.put_string (c_ge_bp)
+					current_file.put_character ('s')
+					current_file.put_integer (l_class.id)
+					current_file.put_character ('[')
+					current_file.put_integer (nb)
+					current_file.put_character (']')
 					print_assign_to
 					current_file.put_character ('{')
-					current_file.put_integer (l_counter)
-					print_comma
-					current_file.put_integer (l_first_line)
-					print_comma
-					current_file.put_integer (l_last_line)
-					print_comma
-					current_file.put_character ('0')
+					from i := 1 until i > nb loop
+						l_last_line := l_class_breakpoints.item_2 (i)
+						if i /= 1 then
+							print_comma
+						end
+						current_file.put_character ('&')
+						print_debug_breakpoint_name (l_class, l_last_line, current_file)
+						i := i + 1
+					end
 					current_file.put_character ('}')
 					print_semicolon_newline
-					i := i + 1
-				end
-				current_file.put_string (c_ge_debug_breakpoint)
-				current_file.put_character ('*')
-				current_file.put_character (' ')
-				current_file.put_string (c_ge_bp)
-				current_file.put_character ('s')
-				current_file.put_integer (l_class.id)
-				current_file.put_character ('[')
-				current_file.put_integer (nb)
-				current_file.put_character (']')
-				print_assign_to
-				current_file.put_character ('{')
-				from i := 1 until i > nb loop
-					l_last_line := l_class_breakpoints.item_2 (i)
-					if i /= 1 then
-						print_comma
-					end
-					current_file.put_character ('&')
-					print_debug_breakpoint_name (l_class, l_last_line, current_file)
-					i := i + 1
-				end
-				current_file.put_character ('}')
-				print_semicolon_newline
-				current_file.put_string (c_ge_debug_file_breakpoints)
-				current_file.put_character (' ')
-				current_file.put_string (c_ge_bp)
-				current_file.put_integer (l_class.id)
-				print_assign_to
-				current_file.put_character ('{')
-				if attached l_class.filename as l_filename then
+					current_file.put_string (c_ge_debug_file_breakpoints)
+					current_file.put_character (' ')
+					current_file.put_string (c_ge_bp)
+					current_file.put_integer (l_class.id)
+					print_assign_to
+					current_file.put_character ('{')
 					print_escaped_string (l_filename)
-				else
-					current_file.put_character ('%"')
-					current_file.put_character ('%"')
+					print_comma
+					current_file.put_string (c_ge_bp)
+					current_file.put_character ('s')
+					current_file.put_integer (l_class.id)
+					print_comma
+					current_file.put_integer (nb)
+					current_file.put_character ('}')
+					print_semicolon_newline
 				end
-				print_comma
-				current_file.put_string (c_ge_bp)
-				current_file.put_character ('s')
-				current_file.put_integer (l_class.id)
-				print_comma
-				current_file.put_integer (nb)
-				current_file.put_character ('}')
-				print_semicolon_newline
 				breakpoints.forth
 			end
 			current_file.put_string (c_uint32_t)
 			current_file.put_character (' ')
 			current_file.put_string (c_ge_debug_breakpoint_count)
 			print_assign_to
-			current_file.put_integer (breakpoints.count)
+			current_file.put_integer (l_filename_count)
 			print_semicolon_newline
 			current_file.put_string (c_ge_debug_file_breakpoints)
 			current_file.put_character ('*')
 			current_file.put_character (' ')
 			current_file.put_string (c_ge_debug_breakpoints)
 			current_file.put_character ('[')
-			current_file.put_integer (breakpoints.count)
+			current_file.put_integer (l_filename_count)
 			current_file.put_character (']')
 			print_assign_to
 			current_file.put_character ('{')
 			from breakpoints.start until breakpoints.after loop
 				l_class := breakpoints.key_for_iteration
-				if not breakpoints.is_first then
-					print_comma
+				if l_class.filename /= Void then
+					if l_comma_needed then
+						print_comma
+					end
+					current_file.put_character ('&')
+					current_file.put_string (c_ge_bp)
+					current_file.put_integer (l_class.id)
+					l_comma_needed := True
 				end
-				current_file.put_character ('&')
-				current_file.put_string (c_ge_bp)
-				current_file.put_integer (l_class.id)
 				breakpoints.forth
 			end
 			current_file.put_character ('}')
@@ -46237,8 +46219,7 @@ feature {NONE} -- Type generation
 								if attached l_attribute.static_feature.implementation_class.filename as l_filename then
 									print_escaped_string (l_filename)
 								else
-									current_file.put_character ('%"')
-									current_file.put_character ('%"')
+									current_file.put_character ('0')
 								end
 								print_comma
 								l_position := l_attribute.static_feature.name.position
@@ -46411,8 +46392,7 @@ feature {NONE} -- Type generation
 							if attached l_type.base_class.filename as l_filename then
 								print_escaped_string (l_filename)
 							else
-								current_file.put_character ('%"')
-								current_file.put_character ('%"')
+								current_file.put_character ('0')
 							end
 							print_comma
 								-- line.
@@ -46540,8 +46520,7 @@ feature {NONE} -- Type generation
 							if attached l_type.base_class.filename as l_filename then
 								print_escaped_string (l_filename)
 							else
-								current_file.put_character ('%"')
-								current_file.put_character ('%"')
+								current_file.put_character ('0')
 							end
 							print_comma
 								-- line.
@@ -46667,8 +46646,7 @@ feature {NONE} -- Type generation
 							if attached l_type.base_class.filename as l_filename then
 								print_escaped_string (l_filename)
 							else
-								current_file.put_character ('%"')
-								current_file.put_character ('%"')
+								current_file.put_character ('0')
 							end
 							print_comma
 								-- line.
@@ -46982,8 +46960,7 @@ feature {NONE} -- Type generation
 					if attached l_type.base_class.filename as l_filename then
 						print_escaped_string (l_filename)
 					else
-						current_file.put_character ('%"')
-						current_file.put_character ('%"')
+						current_file.put_character ('0')
 					end
 				end
 				if type_info_generic_parameters_used then
