@@ -111,7 +111,8 @@ typedef volatile struct {
 	const char* volatile name; /* Attribute name */
 #endif
 #ifdef GE_DEBUG_MODE
-	const char* volatile filename;
+	/* Information about where this attribute has been declared. */
+	const char* volatile filename; /* Can be NULL. */
 	uint32_t volatile line;
 	uint32_t volatile column;
 #endif

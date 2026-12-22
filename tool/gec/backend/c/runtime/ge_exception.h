@@ -116,7 +116,7 @@ typedef volatile struct {
  */
 typedef volatile struct {
 	const char* volatile name;
-	const char* volatile filename;
+	const char* volatile filename; /* Can be NULL if there is no filename associated with the class containing this variable. */
 	uint32_t volatile line;
 	uint32_t volatile column;
 	uint8_t in_scope; /* Can this variable be used at the current position in the code? */
@@ -133,10 +133,10 @@ struct GE_call_struct {
 #if defined(GE_USE_CURRENT_IN_EXCEPTION_TRACE) || defined(GE_DEBUG_MODE)
 	void* volatile object; /* Current object */
 #endif
-	const char* volatile class_name;
-	const char* volatile feature_name;
+	const char* volatile class_name; /* Never NULL. */
+	const char* volatile feature_name; /* Never NULL. */
 #ifdef GE_DEBUG_MODE
-	const char* volatile filename;
+	const char* volatile filename; /* Can be NULL if there is no filename associated with `class_name`. */
 	uint32_t volatile line;
 	uint32_t volatile column;
 	GE_debug_variable** volatile arguments;
@@ -172,7 +172,7 @@ struct GE_rescue_struct {
  */
 typedef volatile struct GE_context_struct GE_context;
 struct GE_context_struct {
-	GE_call* volatile call; /* Call stack */
+	GE_call* volatile call; /* Call stack. Never NULL after initialization. */
 	uint8_t volatile in_assertion; /* Is an assertion evaluated? */
 	GE_rescue* volatile last_rescue; /* Context of last feature entered containing a rescue clause */
 	uint32_t volatile in_rescue; /* Number of rescue clauses currently being executed */
@@ -194,17 +194,23 @@ struct GE_context_struct {
 	GE_onces* volatile thread_onces; /* Status and results of onces-per-thread */
 #endif
 #ifdef GE_USE_SCOOP
-	GE_scoop_region* volatile region; /* SCOOP region whose processor is executing the current code */
+	GE_scoop_region* volatile region; /* SCOOP region on behalf of whom the current processor is currently executing code.
+	                                   * It's not necessarily the region associated with the current processor, for example
+	                                   * when executing calls whose target is in a passive region, or when executing some
+									   * synchronous separate calls. Never NULL after initialization. */
+	GE_scoop_region* volatile processor_region; /* SCOOP region associated with current processor at creation.
+												 * Does not change even when the processor executes calls on behalf
+												 * of another region. Never NULL after initialization. */
 	char volatile is_region_alive;
 #endif
 #ifdef GE_DEBUG_MODE
 	EIF_MUTEX_TYPE* volatile debug_mutex;
 	EIF_COND_TYPE* volatile debug_condition_variable;
-	uint8_t volatile is_blocking; /* Should the debugger not wait for this thread to reach a breakpoint when stopping all threads? */
-	uint8_t volatile is_stopped; /* Has the execution of this thread been stopped by the debugger? */
-	uint8_t volatile debug_status_pending; /* Does the debugger require its global mutex to be acquired before proceeding further? */
+	uint8_t volatile is_blocking; /* Should the debugger not wait for this thread to reach a breakpoint when stopping all threads? Protected by `debug_mutex`. */
+	uint8_t volatile is_stopped; /* Has the execution of this thread been stopped by the debugger? Protected by `debug_mutex`. */
+	uint8_t volatile debug_status_pending; /* Does the debugger require its global mutex to be acquired before proceeding further? Protected by `debug_mutex`. */
 	uint32_t debug_thread_id; /* Thread id used by the debugger. */
-	GE_context* volatile next_thread; /* Next Eiffel thread known by the debugger. */
+	GE_context* volatile next_thread; /* Next Eiffel thread known by the debugger. Protected by `GE_debug_mutex`. */
 #endif
 };
 #define TC GE_context

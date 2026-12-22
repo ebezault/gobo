@@ -1487,10 +1487,12 @@ void GE_thread_create_with_attr(EIF_REFERENCE current, void (*routine)(EIF_REFER
 		if (is_scoop_processor) {
 			GE_init_exception(l_context);
 			GE_scoop_region_set_context(current->region, l_context);
+			l_context->processor_region = current->region;
 			/* Do not keep track of the current object so that it can be
 			   reclaimed by the GC if it is not referenced anywhere else. */
 		} else {
 			l_context->region = current->region;
+			l_context->processor_region = current->region;
 			l_context->is_region_alive = '\1';
 #endif
 			l_thread_context->current = current;
